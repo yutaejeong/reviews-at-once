@@ -261,6 +261,9 @@
     if (!tablist) return null;
     let tab = tablist.querySelector(".rao-tab");
     if (tab) {
+      // Naver may re-render its tabs; keep ours right after 리뷰.
+      const anchor = tabAnchor([...tablist.querySelectorAll('a[role="tab"]:not(.rao-tab)')]);
+      if (anchor && anchor.nextElementSibling !== tab) anchor.after(tab);
       // React may rewrite the row's className on re-render.
       const row = tab.parentElement;
       if (row && !row.classList.contains("rao-tight") && row.scrollWidth > row.clientWidth) fitTabs(tab);
@@ -281,7 +284,7 @@
     label.textContent = TAB_LABEL;
     tab.addEventListener("click", onTabClick, true);
     tab.addEventListener("pointerenter", () => ensureMatch().catch(() => {}), { once: true });
-    naverTabs[naverTabs.length - 1].after(tab);
+    tabAnchor(naverTabs).after(tab);
     fitTabs(tab);
     if (state.active) markTabActive(tab, true);
     return tab;
@@ -300,6 +303,15 @@
     if (overflow <= 0 || overflow > 90) return;
     row.classList.add("rao-tight");
     if (row.scrollWidth - row.clientWidth > 0) row.classList.remove("rao-tight");
+  }
+
+  /** Our tab goes right after Naver's 리뷰 tab, or at the end when there is none. */
+  function tabAnchor(naverTabs) {
+    if (!naverTabs.length) return null;
+    const review =
+      naverTabs.find((t) => /\/review(?:[/?#]|$)/.test(t.getAttribute("href") || "")) ||
+      naverTabs.find((t) => t.textContent.trim() === "리뷰");
+    return review || naverTabs[naverTabs.length - 1];
   }
 
   function markTabActive(tab, on) {
