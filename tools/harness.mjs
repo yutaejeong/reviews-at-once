@@ -83,7 +83,14 @@ export async function launch({ chrome, headless = true } = {}) {
   const proc = spawn(findChrome(chrome), args, { stdio: "ignore" });
   const portFile = path.join(userDir, "DevToolsActivePort");
   for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await sleep(100);
-  const [port, wsPath] = fs.readFileSync(portFile, "utf8").trim().split("\n");
+  let text = "";
+  for (let i = 0; i < 50 && !text.includes("\n"); i++) {
+    try {
+      text = fs.readFileSync(portFile, "utf8").trim();
+    } catch {} // Chrome may still hold the file (EBUSY on Windows)
+    if (!text.includes("\n")) await sleep(100);
+  }
+  const [port, wsPath] = text.split("\n");
   const cdp = await CDP.connect(`ws://127.0.0.1:${port}${wsPath}`);
   return {
     cdp,

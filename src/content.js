@@ -21,6 +21,11 @@
     서비스: "서비스가 좋아요",
     시설: "시설이 좋아요",
     전문성: "전문적이에요",
+    가격: "가격이 합리적이에요",
+    뷰: "뷰가 좋아요",
+    품목수: "상품이 다양해요",
+    위생: "위생적이에요",
+    접근성: "찾아가기 쉬워요",
   };
   const phrase = (name) => STRENGTH_PHRASES[name] || name;
   const STAR_PATH =
@@ -106,8 +111,37 @@
   }
 
   const https = (url) => String(url || "").replace(/^http:\/\//, "https://");
+  // Kakao's resizer only knows its own t1 image store; anything else is used as is.
   const thumb = (url, spec) =>
-    url ? `https://img1.kakaocdn.net/cthumb/local/${spec}/?fname=${encodeURIComponent(url)}` : "";
+    !url
+      ? ""
+      : /^https?:\/\/t1\.kakaocdn\.net\//.test(url)
+        ? `https://img1.kakaocdn.net/cthumb/local/${spec}/?fname=${encodeURIComponent(url)}`
+        : https(url);
+  const isVideo = (p) => p.media_type === "VOD" || p.media_type === "VIDEO";
+
+  /** <img> that falls back from the resized image to the original, then gives up quietly. */
+  function kakaoImg(url, spec, attrs = {}) {
+    return h("img", {
+      src: thumb(url, spec),
+      alt: "",
+      loading: "lazy",
+      referrerpolicy: "no-referrer",
+      ...attrs,
+      onerror: (e) => {
+        const img = e.target;
+        const original = https(url);
+        if (img.src !== original && !img.dataset.fallback) {
+          img.dataset.fallback = "1";
+          img.src = original;
+        } else if (attrs.removeOnError) {
+          img.remove();
+        } else {
+          img.classList.add("is-broken");
+        }
+      },
+    });
+  }
 
   function num(n) {
     return Number(n || 0).toLocaleString("ko-KR");
@@ -226,7 +260,12 @@
     const tablist = findTablist();
     if (!tablist) return null;
     let tab = tablist.querySelector(".rao-tab");
-    if (tab) return tab;
+    if (tab) {
+      // React may rewrite the row's className on re-render.
+      const row = tab.parentElement;
+      if (row && !row.classList.contains("rao-tight") && row.scrollWidth > row.clientWidth) fitTabs(tab);
+      return tab;
+    }
     const naverTabs = [...tablist.querySelectorAll('a[role="tab"]')];
     const template = naverTabs.find((t) => t.getAttribute("aria-selected") !== "true") || naverTabs[0];
     if (!template) return null;
@@ -243,8 +282,24 @@
     tab.addEventListener("click", onTabClick, true);
     tab.addEventListener("pointerenter", () => ensureMatch().catch(() => {}), { once: true });
     naverTabs[naverTabs.length - 1].after(tab);
+    fitTabs(tab);
     if (state.active) markTabActive(tab, true);
     return tab;
+  }
+
+  /**
+   * Our extra tab can push a narrow row (~390px panel) into horizontal
+   * scrolling, which hides it under Naver's "next" arrow. When the overflow is
+   * small, tighten the tab padding so every tab fits.
+   */
+  function fitTabs(tab) {
+    const row = tab && tab.parentElement;
+    if (!row) return;
+    row.classList.remove("rao-tight");
+    const overflow = row.scrollWidth - row.clientWidth;
+    if (overflow <= 0 || overflow > 90) return;
+    row.classList.add("rao-tight");
+    if (row.scrollWidth - row.clientWidth > 0) row.classList.remove("rao-tight");
   }
 
   function markTabActive(tab, on) {
@@ -308,10 +363,9 @@
     }
     markTabActive(ensureTab(), true);
     placePanel();
-    const bar = findBar(tablist);
-    const barTop = bar.getBoundingClientRect().top + window.scrollY;
-    if (window.scrollY > barTop) window.scrollTo({ top: barTop });
     render();
+    alignPanel();
+    requestAnimationFrame(alignPanel); // the sticky bar may un-stick after the first scroll
     if (!state.summary && !state.loading) load();
   }
 
@@ -327,6 +381,15 @@
     markTabActive(document.querySelector(".rao-tab"), false);
     panel?.remove();
     closeViewer();
+  }
+
+  /** If the user had scrolled down, start the panel right below the sticky tab bar. */
+  function alignPanel() {
+    const tablist = findTablist();
+    if (!panel || !tablist || !state.active) return;
+    const barBottom = tablist.getBoundingClientRect().bottom;
+    const panelTop = panel.getBoundingClientRect().top;
+    if (panelTop < barBottom - 1) window.scrollBy({ top: panelTop - barBottom });
   }
 
   /** Put the panel right after the tab bar and hide Naver's tab content. */
@@ -481,6 +544,8 @@
     if (state.error) return [renderError()];
     if (state.loading && !state.summary) return [renderSkeleton()];
     if (state.view === "chooser" || state.match?.status !== "matched") return [renderChooser()];
+    const total = state.summary?.score_set?.review_count ?? 0;
+    if (!total) return [renderSummary(), renderNoReviews()];
     return [renderSummary(), renderStrengths(), renderList()].filter(Boolean);
   }
 
@@ -531,15 +596,17 @@
           chevron()
         )
       ),
-      h(
-        "div",
-        { class: "rao-score-row" },
-        starIcon("rao-star rao-star--lg"),
-        h("strong", { class: "rao-score" }, count ? Number(avg).toFixed(1) : "-"),
-        h("span", { class: "rao-score-max" }, "/5"),
-        starBar(avg),
-        h("span", { class: "rao-score-count" }, `후기 ${num(count)}개`)
-      ),
+      count
+        ? h(
+            "div",
+            { class: "rao-score-row" },
+            starIcon("rao-star rao-star--lg"),
+            h("strong", { class: "rao-score" }, Number(avg).toFixed(1)),
+            h("span", { class: "rao-score-max" }, "/5"),
+            starBar(avg),
+            h("span", { class: "rao-score-count" }, `후기 ${num(count)}개`)
+          )
+        : h("p", { class: "rao-score-none" }, "아직 카카오맵 별점이 없어요"),
       restricted ? h("p", { class: "rao-note" }, "이 장소는 카카오맵에서 후기 보기가 제한되어 있어요.") : null,
       h(
         "div",
@@ -567,6 +634,20 @@
     );
   }
 
+  function renderNoReviews() {
+    return card(
+      "rao-empty",
+      h("p", { class: "rao-empty-title" }, "아직 카카오맵 후기가 없어요"),
+      h("p", { class: "rao-empty-desc" }, "카카오맵에서 첫 후기를 남겨 보세요."),
+      h(
+        "a",
+        { class: "rao-ext", href: kakaoPlaceUrl(state.match.place.id), target: "_blank", rel: "noopener noreferrer" },
+        "카카오맵에서 보기",
+        chevron()
+      )
+    );
+  }
+
   function renderStrengths() {
     const set = state.summary?.score_set;
     const desc = state.summary?.strength_description || [];
@@ -582,11 +663,11 @@
       h(
         "ul",
         { class: "rao-bars" },
-        sorted.map((c, i) => {
+        sorted.map((c) => {
           const d = byId.get(c.id) || { name: `항목 ${c.id}` };
           return h(
             "li",
-            { class: `rao-bar ${i === 0 ? "rao-bar--top" : ""}` },
+            { class: `rao-bar ${c.count === max ? "rao-bar--top" : ""}` },
             h("span", { class: "rao-bar-fill", style: `width:${Math.max(8, (c.count / max) * 100)}%` }),
             h(
               "span",
@@ -621,7 +702,12 @@
       h(
         "div",
         { class: "rao-list-head" },
-        h("h2", { class: "rao-title" }, "후기 ", h("em", null, num(set.review_count || 0))),
+        h(
+          "h2",
+          { class: "rao-title" },
+          state.photoOnly ? "사진 후기 " : "후기 ",
+          h("em", null, num((state.photoOnly ? set.photo_count : set.review_count) || 0))
+        ),
         h(
           "label",
           { class: "rao-check" },
@@ -687,14 +773,7 @@
         h(
           "span",
           { class: "rao-avatar" },
-          avatar
-            ? h("img", {
-                src: thumb(avatar, "C120x120.q70"),
-                alt: "",
-                loading: "lazy",
-                onerror: (e) => e.target.remove(),
-              })
-            : null
+          avatar ? kakaoImg(avatar, "C120x120.q70", { removeOnError: true }) : null
         ),
         h(
           "div",
@@ -718,21 +797,11 @@
                 {
                   type: "button",
                   class: "rao-photo",
-                  "aria-label": `후기 사진 ${i + 1}/${photos.length} 크게 보기`,
+                  "aria-label": `후기 ${isVideo(p) ? "동영상" : "사진"} ${i + 1}/${photos.length} 크게 보기`,
                   onclick: () => openViewer(photos, i),
                 },
-                h("img", {
-                  src: thumb(p.url, "R0x420.q70"),
-                  alt: "",
-                  loading: "lazy",
-                  onerror: (e) => {
-                    if (!e.target.dataset.fallback) {
-                      e.target.dataset.fallback = "1";
-                      e.target.src = https(p.url);
-                    }
-                  },
-                }),
-                p.media_type === "VIDEO" ? h("span", { class: "rao-play", "aria-hidden": "true" }) : null
+                kakaoImg(p.url, "R0x420.q70"),
+                isVideo(p) ? h("span", { class: "rao-play", "aria-hidden": "true" }) : null
               )
             )
           )
@@ -780,6 +849,7 @@
             )
           )
         : null,
+      renderOwnerReply(r.meta?.place_owner_reply),
       h(
         "div",
         { class: "rao-foot" },
@@ -791,6 +861,42 @@
           r.updated_at && r.updated_at !== r.registered_at ? " · 수정됨" : ""
         )
       )
+    );
+  }
+
+  function renderOwnerReply(reply) {
+    const text = reply && String(reply.content || "").trim();
+    if (!text) return null;
+    const long = text.length > 90 || (text.match(/\n/g) || []).length >= 2;
+    const body = h("p", { class: `rao-reply-text ${long ? "is-clamped" : ""}` }, text);
+    return h(
+      "div",
+      { class: "rao-reply" },
+      h(
+        "div",
+        { class: "rao-reply-head" },
+        h("span", { class: "rao-reply-who" }, "사장님"),
+        reply.updated_at || reply.registered_at
+          ? h("span", { class: "rao-reply-date" }, formatDate(reply.updated_at || reply.registered_at))
+          : null
+      ),
+      body,
+      long
+        ? h(
+            "button",
+            {
+              type: "button",
+              class: "rao-toggle rao-toggle--sm",
+              "aria-expanded": "false",
+              onclick: (e) => {
+                const open = body.classList.toggle("is-clamped") === false;
+                e.currentTarget.textContent = open ? "접기" : "더보기";
+                e.currentTarget.setAttribute("aria-expanded", open ? "true" : "false");
+              },
+            },
+            "더보기"
+          )
+        : null
     );
   }
 
@@ -926,10 +1032,23 @@
   function openViewer(photos, index) {
     closeViewer();
     let i = index;
-    const img = h("img", { class: "rao-viewer-img", alt: "" });
+    const stage = h("div", { class: "rao-viewer-stage" });
     const counter = h("span", { class: "rao-viewer-count" });
     const show = () => {
-      img.src = https(photos[i].url);
+      const p = photos[i];
+      const media =
+        isVideo(p) && p.preview
+          ? h("video", {
+              class: "rao-viewer-img",
+              src: p.preview,
+              poster: https(p.url),
+              controls: true,
+              autoplay: true,
+              playsinline: true,
+              referrerpolicy: "no-referrer",
+            })
+          : h("img", { class: "rao-viewer-img", src: https(p.url), alt: "", referrerpolicy: "no-referrer" });
+      stage.replaceChildren(media);
       counter.textContent = `${i + 1} / ${photos.length}`;
     };
     const step = (d) => {
@@ -956,7 +1075,7 @@
       photos.length > 1
         ? h("button", { class: "rao-viewer-nav prev", type: "button", "aria-label": "이전 사진", onclick: () => step(-1) }, chevron("left"))
         : null,
-      img,
+      stage,
       photos.length > 1
         ? h("button", { class: "rao-viewer-nav next", type: "button", "aria-label": "다음 사진", onclick: () => step(1) }, chevron())
         : null,
@@ -1031,5 +1150,6 @@
     }
   }).observe(document.documentElement, { childList: true, subtree: true });
   setInterval(checkLocation, 500);
+  window.addEventListener("resize", () => fitTabs(document.querySelector(".rao-tab")), { passive: true });
   schedule();
 })();
