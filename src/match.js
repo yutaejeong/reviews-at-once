@@ -31,9 +31,13 @@
     return tokens.join(" ").trim();
   }
 
-  /** Similarity, also trying both names without branch suffixes. */
+  /**
+   * Similarity that forgives a missing/different branch suffix but still
+   * prefers the exact branch: every branch of a chain shares the core name.
+   */
   function nameSimilarity(a, b) {
-    return Math.max(rawSimilarity(a, b), rawSimilarity(coreName(a), coreName(b)));
+    const raw = rawSimilarity(a, b);
+    return Math.max(raw, 0.5 * raw + 0.5 * rawSimilarity(coreName(a), coreName(b)));
   }
 
   /** 0..1 similarity of two place names. */
@@ -69,10 +73,28 @@
     return String(p || "").replace(/\D/g, "");
   }
 
-  /** Virtual (safe) numbers differ between services, so they are useless as keys. */
+  /**
+   * Numbers that do not identify one location: virtual (safe) numbers differ
+   * between services, and 15xx/16xx/18xx numbers are shared by a whole chain.
+   */
   function isVirtualPhone(p) {
     const d = phoneDigits(p);
-    return !d || d.startsWith("050");
+    return !d || d.startsWith("050") || /^1[5-9]\d{6}$/.test(d);
+  }
+
+  /** "효원로307번길 61" from a road address, for exact building comparison. */
+  function roadKey(address) {
+    const m = String(address || "").match(/(\S+(?:로|길))\s*(\d+(?:-\d+)?)/);
+    return m ? `${m[1]} ${m[2]}` : "";
+  }
+
+  // Kakao lists parking lots, ATMs and entrances as separate places next to the business.
+  const AUXILIARY = /(주차장|ATM|출입구|입구|정문|후문|하차장|승차장)$/i;
+  function isAuxiliary(cand, place) {
+    const label = `${cand.name} ${cand.category}`;
+    if (!AUXILIARY.test(String(cand.name).trim()) && !AUXILIARY.test(String(cand.category).trim())) return false;
+    const m = label.match(AUXILIARY);
+    return !(m && `${place.name} ${place.category || ""}`.includes(m[1]));
   }
 
   /** Region hints from a Korean address: { dong, sigungu }. */
@@ -101,6 +123,8 @@
     if (core && core !== name && hints.dong) qs.push(`${core} ${hints.dong}`);
     if (name && sg) qs.push(`${name} ${sg}`);
     if (name) qs.push(name);
+    const tokens = name.split(/\s+/);
+    if (tokens.length >= 3) qs.push(`${tokens[0]} ${tokens[tokens.length - 1]}`);
     if (!isVirtualPhone(place.phone)) qs.push(place.phone);
     return [...new Set(qs)];
   }
@@ -129,16 +153,30 @@
   function scoreCandidate(place, cand) {
     const dist = distanceMeters(place.lat, place.lon, cand.lat, cand.lon);
     const nameSim = nameSimilarity(place.name, cand.name);
+    const rawSim = rawSimilarity(place.name, cand.name);
     const phone =
       !isVirtualPhone(place.phone) && phoneDigits(place.phone) === phoneDigits(cand.tel);
+    const nk = roadKey(place.roadAddress);
+    const sameBuilding = !!nk && nk === roadKey(cand.roadAddress);
     const distScore = Number.isFinite(dist) ? Math.max(0, 40 - dist / 10) : 0;
-    const score = nameSim * 60 + distScore + (phone ? 30 : 0);
+    const auxiliary = isAuxiliary(cand, place);
+    const score = nameSim * 60 + distScore + (phone ? 30 : 0) + (sameBuilding ? 10 : 0) - (auxiliary ? 40 : 0);
     const confident =
-      (dist <= 150 && nameSim >= 0.5) ||
-      (phone && dist <= 500) ||
-      (dist <= 40 && nameSim >= 0.34) ||
-      (nameSim >= 0.95 && dist <= 400);
-    return { ...cand, dist: Number.isFinite(dist) ? Math.round(dist) : null, nameSim, phone, score, confident };
+      !auxiliary &&
+      ((dist <= 150 && nameSim >= 0.5) ||
+        (phone && dist <= 500) ||
+        (dist <= 40 && nameSim >= 0.34) ||
+        (sameBuilding && nameSim >= 0.5 && dist <= 500) ||
+        (rawSim >= 0.95 && dist <= 400));
+    return {
+      ...cand,
+      dist: Number.isFinite(dist) ? Math.round(dist) : null,
+      nameSim,
+      phone,
+      sameBuilding,
+      score,
+      confident,
+    };
   }
 
   /** Rank candidates; returns { best, candidates } where best is null if not confident. */
@@ -151,7 +189,15 @@
       scored.push(scoreCandidate(place, c));
     }
     scored.sort((a, b) => b.score - a.score);
-    const best = scored.find((c) => c.confident) || null;
+    let best = scored.find((c) => c.confident) || null;
+    // Two branches of the same chain that both look right: let the user pick.
+    if (best) {
+      const core = normalizeName(coreName(best.name));
+      const rival = scored.find(
+        (c) => c !== best && c.confident && normalizeName(coreName(c.name)) === core && best.score - c.score < 5
+      );
+      if (rival) best = null;
+    }
     return { best, candidates: scored };
   }
 
@@ -159,6 +205,9 @@
     normalizeName,
     coreName,
     nameSimilarity,
+    rawSimilarity,
+    roadKey,
+    isAuxiliary,
     distanceMeters,
     phoneDigits,
     isVirtualPhone,

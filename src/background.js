@@ -61,7 +61,10 @@ async function matchPlace(place) {
   const result = ranked.best
     ? { status: "matched", place: ranked.best, manual: false, candidates: ranked.candidates.slice(0, 6) }
     : { status: "ambiguous", place: null, candidates: ranked.candidates.slice(0, 6) };
-  await chrome.storage.session.set({ [cacheKey]: { at: Date.now(), result } });
+  // Don't remember a "not found" that may only be a network hiccup.
+  if (result.status === "matched" || !lastError) {
+    await chrome.storage.session.set({ [cacheKey]: { at: Date.now(), result } });
+  }
   return result;
 }
 

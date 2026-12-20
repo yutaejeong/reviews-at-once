@@ -8,9 +8,53 @@ test("nameSimilarity: identical, spacing and punctuation", () => {
   assert.ok(M.nameSimilarity("CU 상무지구광장점", "CU상무지구") > 0.6);
 });
 
-test("nameSimilarity: branch suffix is ignored", () => {
-  assert.equal(M.nameSimilarity("달구막창 강남본점", "달구막창"), 1);
-  assert.equal(M.nameSimilarity("쎈스시 강남점", "쎈스시"), 1);
+test("nameSimilarity: branch suffix is forgiven but the exact branch wins", () => {
+  assert.ok(M.nameSimilarity("달구막창 강남본점", "달구막창") > 0.8);
+  assert.ok(M.nameSimilarity("쎈스시 강남점", "쎈스시") > 0.8);
+  const exact = M.nameSimilarity("스타벅스 타임스퀘어B2점", "스타벅스 타임스퀘어B2점");
+  const other = M.nameSimilarity("스타벅스 타임스퀘어B2점", "스타벅스 타임스퀘어2F점");
+  assert.equal(exact, 1);
+  assert.ok(other < 0.9);
+});
+
+test("isVirtualPhone: safe numbers and chain-wide numbers", () => {
+  assert.ok(M.isVirtualPhone("0507-1234-5678"));
+  assert.ok(M.isVirtualPhone("1522-3232"));
+  assert.ok(!M.isVirtualPhone("070-8884-1204"));
+  assert.ok(!M.isVirtualPhone("02-123-4567"));
+});
+
+test("roadKey compares buildings", () => {
+  assert.equal(M.roadKey("경기 수원시 팔달구 효원로307번길 61 3층"), "효원로307번길 61");
+  assert.equal(M.roadKey("경기 하남시 미사대로 750"), "미사대로 750");
+  assert.equal(M.roadKey(""), "");
+});
+
+test("auxiliary Kakao entries (parking, ATM) are never confident", () => {
+  const place = { name: "곡성가든", category: "한식", lat: 35.28, lon: 127.29 };
+  const { best } = M.rankCandidates(place, [
+    { id: "p", name: "곡성가든 주차장", category: "주차장", lat: 35.28005, lon: 127.29005 },
+  ]);
+  assert.equal(best, null);
+  assert.ok(!M.isAuxiliary({ name: "공영주차장", category: "주차장" }, { name: "공영주차장", category: "주차장" }));
+});
+
+test("two equally good branches of one chain fall back to the chooser", () => {
+  const place = { name: "스타벅스 코엑스점", lat: 37.5115, lon: 127.0595 };
+  const { best, candidates } = M.rankCandidates(place, [
+    { id: "a", name: "스타벅스 코엑스몰점", lat: 37.5116, lon: 127.0596 },
+    { id: "b", name: "스타벅스 코엑스몰2점", lat: 37.5116, lon: 127.0594 },
+  ]);
+  assert.equal(candidates.length, 2);
+  assert.equal(best, null);
+});
+
+test("same road address rescues a match a bit farther away", () => {
+  const place = { name: "아카이로", roadAddress: "경기 하남시 미사대로 750 1층", lat: 37.56, lon: 127.19 };
+  const { best } = M.rankCandidates(place, [
+    { id: "k", name: "아카이로 미사점", roadAddress: "경기 하남시 미사대로 750", lat: 37.5614, lon: 127.19 },
+  ]);
+  assert.equal(best && best.id, "k");
 });
 
 test("nameSimilarity: unrelated names score low", () => {
@@ -41,6 +85,8 @@ test("buildQueries: specific first, no virtual phone", () => {
     phone: "0507-1234-5678",
   });
   assert.deepEqual(qs, ["도야집 강남점 역삼동", "도야집 역삼동", "도야집 강남점 강남구", "도야집 강남점"]);
+  const three = M.buildQueries({ name: "Chai797 Plus 파미에스테이션점", address: "서울 서초구 반포동 19-3" });
+  assert.ok(three.includes("Chai797 파미에스테이션점"));
   const withPhone = M.buildQueries({ name: "카페 도안", address: "경기 수원시 팔달구 인계동 1", phone: "070-8884-1204" });
   assert.equal(withPhone[withPhone.length - 1], "070-8884-1204");
 });

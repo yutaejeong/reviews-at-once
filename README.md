@@ -1,0 +1,41 @@
+# Reviews at Once
+
+네이버 지도 장소 상세 화면에 **카카오** 탭을 추가해, 같은 업체의 카카오맵 별점과 후기를 네이버 플레이스 디자인 그대로 보여 주는 크롬 확장 프로그램입니다.
+
+- 네이버 탭(홈 · 소식 · 메뉴 · 리뷰 · 사진 · 정보) 끝에 `카카오` 탭이 붙습니다.
+- 카카오맵 평균 별점, 후기 수, "이런 점이 좋았어요"(맛 · 분위기 · 친절 …) 통계를 보여 줍니다.
+- 후기 목록: 추천순/최신순 정렬, 사진 후기만 보기, 더보기(페이지네이션), 긴 글 펼치기, 사진 크게 보기.
+- 같은 업체를 자동으로 찾지 못하면 후보 목록과 카카오맵 검색창을 보여 주고, 고른 장소는 기억합니다.
+
+## 설치
+
+1. 크롬(또는 크로미움 계열 브라우저)에서 `chrome://extensions` 를 엽니다.
+2. 오른쪽 위 **개발자 모드**를 켭니다.
+3. **압축해제된 확장 프로그램을 로드합니다** → 이 폴더(`reviews-at-once`)를 선택합니다.
+4. [네이버 지도](https://map.naver.com)에서 장소를 열고 `카카오` 탭을 누릅니다.
+
+## 동작 방식
+
+| 파일 | 역할 |
+| --- | --- |
+| `src/bridge.js` | 페이지(MAIN world)에서 네이버의 Apollo 캐시를 읽어 장소 이름·주소·좌표·전화번호를 넘겨 줍니다. |
+| `src/content.js` / `content.css` | `pcmap.place.naver.com` 프레임(지도 안의 `entryIframe`)에 탭과 패널을 그립니다. 네이버 탭 콘텐츠는 숨기기만 하고, 네이버 탭을 누르면 그대로 돌려줍니다. |
+| `src/background.js` | 카카오맵 검색과 후기 API를 호출하고, 매칭 결과(세션)와 수동 선택(로컬)을 저장합니다. |
+| `src/match.js` | 이름 유사도(지점명 제거 포함) + 거리 + 전화번호로 카카오 장소를 고릅니다. |
+
+매칭은 `이름 + 동`, `지점명 뺀 이름 + 동`, `이름 + 구`, `이름`, `전화번호` 순으로 카카오맵을 검색하고, 확신할 만한 후보(예: 150m 이내 + 이름 유사, 전화번호 일치 + 500m 이내)가 나오면 멈춥니다.
+
+사용하는 카카오맵 엔드포인트(공개 웹에서 쓰는 비공식 API라 바뀔 수 있습니다):
+
+- `https://search.map.kakao.com/mapsearch/map.daum?q=…`
+- `https://place.map.kakao.com/places/tab/reviews/kakaomap/{id}?order=RECOMMENDED|LATEST&only_photo_review=…&previous_last_review_id=…`
+
+## 개발
+
+```bash
+npm test                      # 매칭 로직 단위 테스트
+npm run eval                  # 실제 네이버/카카오 데이터로 매칭 정확도 확인
+node tools/harness.mjs 1705794653 --shot out.png --actions sort:LATEST,more,photo
+```
+
+`tools/harness.mjs` 는 Playwright가 설치한 Chromium(`%LOCALAPPDATA%/ms-playwright`)에 확장을 올려 헤드리스로 탭·패널 상태를 점검합니다. 다른 Chromium을 쓰려면 `--chrome <path>` 또는 `RAO_CHROME` 환경 변수를 지정하세요.

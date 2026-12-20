@@ -28,11 +28,13 @@
 }
 
 /* Tab: keep Naver's look; move the selected style to our tab while active. */
-html.rao-on [role="tab"][aria-selected="true"]:not(.rao-tab) span {
+html.rao-on [role="tab"][aria-selected="true"]:not(.rao-tab) span,
+html.rao-on [role="tab"][data-rao-was-selected] span {
   color: rgb(140, 140, 140) !important;
   font-weight: 400 !important;
 }
-html.rao-on [role="tab"][aria-selected="true"]:not(.rao-tab) span::after {
+html.rao-on [role="tab"][aria-selected="true"]:not(.rao-tab) span::after,
+html.rao-on [role="tab"][data-rao-was-selected] span::after {
   display: none !important;
 }
 .rao-tab.rao-tab--active span {

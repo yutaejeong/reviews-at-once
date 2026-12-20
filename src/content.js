@@ -47,7 +47,8 @@
       loading: false,
       loadingMore: false,
       error: null,
-      token: 0,
+      token: {}, // identity token: a stale request never matches a newer one
+      autoSearched: false,
       expanded: new Set(),
       searchResults: null,
       searchQuery: "",
@@ -300,6 +301,11 @@
     if (!tablist) return;
     state.active = true;
     document.documentElement.classList.add("rao-on");
+    // Only one tab should report itself as selected to assistive tech.
+    for (const t of tablist.querySelectorAll('[role="tab"][aria-selected="true"]:not(.rao-tab)')) {
+      t.setAttribute("aria-selected", "false");
+      t.setAttribute("data-rao-was-selected", "");
+    }
     markTabActive(ensureTab(), true);
     placePanel();
     const bar = findBar(tablist);
@@ -314,6 +320,10 @@
     state.active = false;
     document.documentElement.classList.remove("rao-on");
     for (const el of document.querySelectorAll("[data-rao-hidden]")) el.removeAttribute("data-rao-hidden");
+    for (const t of document.querySelectorAll("[data-rao-was-selected]")) {
+      t.removeAttribute("data-rao-was-selected");
+      t.setAttribute("aria-selected", "true");
+    }
     markTabActive(document.querySelector(".rao-tab"), false);
     panel?.remove();
     closeViewer();
@@ -336,8 +346,10 @@
   /* -------------------------------------------------------------- data */
 
   async function load() {
-    const token = ++state.token;
+    const token = (state.token = {});
     state.loading = true;
+    state.loadingMore = false;
+    state.moreError = null;
     state.error = null;
     render();
     try {
@@ -373,6 +385,7 @@
     if (state.loadingMore || !state.hasNext || !state.match?.place) return;
     const token = state.token;
     state.loadingMore = true;
+    state.moreError = null;
     render();
     try {
       const data = await send({
@@ -382,7 +395,7 @@
         photoOnly: state.photoOnly,
         cursor: state.cursor,
       });
-      if (token !== state.token) return;
+      if (token !== state.token) return; // load() already reset loadingMore
       const seen = new Set(state.reviews.map((r) => r.review_id));
       const fresh = (data.reviews || []).filter((r) => !seen.has(r.review_id));
       state.reviews.push(...fresh);
@@ -785,6 +798,11 @@
     const naver = state.place;
     const cur = state.match?.status === "matched" ? state.match.place : null;
     const list = state.searchResults && !state.searchResults.error ? state.searchResults : state.match?.candidates || [];
+    if (!list.length && !state.searchResults && !state.searching && !state.autoSearched && naver?.name) {
+      // e.g. a remembered manual choice carries no candidates: look them up.
+      state.autoSearched = true;
+      setTimeout(() => runSearch(naver.name), 0);
+    }
     const title = cur ? "다른 장소 선택" : "카카오맵에서 같은 장소를 찾지 못했어요";
     const desc = cur
       ? "목록에서 같은 업체를 고르거나 직접 검색해 주세요."
