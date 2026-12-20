@@ -2,17 +2,22 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<!-- Rendered by tools/render-store.mjs. ?n=1..3 picks the screenshot; ?promo=small|marquee picks a tile. -->
+<!-- Rendered by tools/render-store.mjs. ?n=1..3 picks the screenshot; ?promo=small|marquee picks a tile.
+     Real reviewers' names and avatars in the raw captures are covered with made-up profiles. -->
 <style>
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; }
   body { font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #1c1c1c; letter-spacing: -0.02em; word-break: keep-all; }
-  .stage { position: relative; width: 100%; height: 100%; background: linear-gradient(135deg, #eafaf1 0%, #f7f7f7 55%, #fff7e0 100%); }
+  .stage { position: relative; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(135deg, #eafaf1 0%, #f7f7f7 55%, #fff7e0 100%); }
+
+  /* The icon artwork without the 16px store padding baked into icon.svg. */
+  .logo { position: relative; flex: none; overflow: hidden; border-radius: 25%; }
+  .logo img { position: absolute; width: 133.333%; height: 133.333%; left: -16.667%; top: -16.667%; }
 
   /* Screenshot layout: 1280 x 800 */
   .copy { position: absolute; left: 110px; top: 50%; transform: translateY(-50%); width: 560px; }
   .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; color: #03a94d; margin-bottom: 22px; }
-  .eyebrow img { width: 28px; height: 28px; }
+  .eyebrow .logo { width: 28px; height: 28px; }
   h1 { font-size: 46px; line-height: 1.28; font-weight: 800; }
   h1 em { font-style: normal; color: #03a94d; }
   .sub { margin-top: 22px; font-size: 21px; line-height: 1.6; color: #595959; }
@@ -22,11 +27,27 @@
             box-shadow: 0 24px 60px rgba(0,0,0,.16), 0 0 0 1px rgba(0,0,0,.06); }
   .device .crop { position: absolute; left: 0; width: 390px; height: 800px; overflow: hidden; }
   .device .crop > img { position: absolute; left: -62px; top: 0; width: 1280px; height: 800px; }
-  .blur { position: absolute; backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); background: rgba(255,255,255,.25); border-radius: 8px; }
+
+  /* Made-up reviewer row, drawn with the extension's own sizes (src/content.css .rao-prof). */
+  .mock { position: absolute; background: #fff; display: flex; align-items: center; gap: 10px;
+          font-family: Arial, "Malgun Gothic", sans-serif; letter-spacing: 0; }
+  .mock .av { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; }
+  .mock .av.blank { background: #eee url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='9' r='4' fill='%23c4c4c4'/%3E%3Cpath d='M4 21c1-4 4.5-6 8-6s7 2 8 6' fill='%23c4c4c4'/%3E%3C/svg%3E") center / 26px no-repeat; }
+  .mock .nick { display: flex; align-items: center; gap: 6px; }
+  .mock .name { font-size: 16px; font-weight: 700; line-height: 20px; color: #1c1c1c; }
+  .mock .lv { padding: 0 5px; border-radius: 4px; background: rgba(80,136,229,.08); font-size: 11px; font-weight: 700; line-height: 18px; color: #006cff; }
+  .mock .meta { white-space: nowrap; margin-top: 3px; font-size: 13px; line-height: 16px; color: #8c8c8c; }
+
+  /* Made-up uploader label on a Naver photo; the backdrop is copied from beside it in the same photo. */
+  .pill { position: absolute; overflow: hidden; }
+  .pill > img { position: absolute; width: 1280px; height: 800px; }
+  .pill > span { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 4px;
+                 color: #fff; font: 700 13px Arial, "Malgun Gothic", sans-serif; letter-spacing: 0; text-shadow: 0 0 3px rgba(0,0,0,.5); }
+  .pill i { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-style: normal; background: #ffe7c2; }
 
   /* Promo tiles */
   .promo { display: flex; align-items: center; height: 100%; padding: 0 40px; gap: 28px; }
-  .promo .logo { width: 96px; height: 96px; flex: none; }
+  .promo .logo { width: 88px; height: 88px; box-shadow: 0 8px 20px rgba(0,80,35,.22); }
   .promo h2 { font-size: 27px; line-height: 1.3; font-weight: 800; }
   .promo h2 em { font-style: normal; color: #03a94d; }
   .tabs { display: flex; gap: 18px; margin-top: 16px; font-size: 17px; color: #8c8c8c; }
@@ -38,13 +59,18 @@
   .stars { color: #f4361e; font-size: 22px; letter-spacing: 1px; }
   .stars i { font-style: normal; color: #ddd; }
 
-  .marquee .promo { padding: 0 110px; gap: 56px; }
-  .marquee .promo .logo { width: 180px; height: 180px; }
-  .marquee .promo h2 { font-size: 54px; }
-  .marquee .tabs { font-size: 26px; gap: 30px; margin-top: 30px; }
-  .marquee .score { font-size: 24px; margin-top: 26px; }
-  .marquee .score b { font-size: 44px; }
-  .marquee .stars { font-size: 32px; }
+  /* Marquee: 1400 x 560, copy on the left, two tilted panels bleeding off the right. */
+  .mq-copy { position: absolute; left: 100px; top: 50%; transform: translateY(-50%); width: 640px; }
+  .mq-copy .logo { width: 112px; height: 112px; margin-bottom: 26px; box-shadow: 0 12px 28px rgba(0,80,35,.25); }
+  .mq-copy h2 { font-size: 52px; line-height: 1.25; font-weight: 800; }
+  .mq-copy h2 em { font-style: normal; color: #03a94d; }
+  .mq-copy p { margin-top: 18px; font-size: 22px; line-height: 1.55; color: #595959; }
+  .mq-scene { position: absolute; left: 760px; top: 0; width: 640px; height: 560px; perspective: 1800px; }
+  .mq-scene .device { right: auto; height: 640px; transform-origin: 50% 0; }
+  .mq-scene .back  { left: 40px;  top: 70px; transform: rotateY(-18deg) rotateX(6deg) rotateZ(-3deg) scale(.86); opacity: .95;
+                     box-shadow: 0 30px 70px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.05); }
+  .mq-scene .front { left: 230px; top: 40px; transform: rotateY(-18deg) rotateX(6deg) rotateZ(-3deg);
+                     box-shadow: 0 40px 90px rgba(0,0,0,.24), 0 0 0 1px rgba(0,0,0,.06); }
 </style>
 </head>
 <body>
@@ -52,66 +78,106 @@
 <script>
   const q = new URLSearchParams(location.search);
   const stage = document.getElementById("stage");
-  const ICON = "../../icons/icon128.png";
+  const ICON = "../../icons/icon.svg";
+  const logo = () => `<div class="logo"><img src="${ICON}" alt=""></div>`;
+
+  // Raw captures (store/raw/, 1280 x 800) and the made-up content that covers real reviewers.
+  // Coordinates are in raw-capture pixels; the device crop starts at x = 62.
+  const RAW = {
+    summary: {
+      img: "../raw/raw-1-cafe-summary.png",
+      pills: [{ x: 302, y: 426, w: 56, h: 24, from: 360, label: "다온", emoji: "🌿" }],
+    },
+    list: {
+      img: "../raw/raw-2-cafe-list.png",
+      profs: [{ x: 79, y: 534, w: 265, h: 48, emoji: "☕", bg: "#fde7c9", name: "커피한잔", lv: 24, meta: "후기 312 · 별점평균 4.2 · 팔로워 58" }],
+    },
+    guksu: {
+      img: "../raw/raw-3-guksu-reply.png",
+      profs: [{ x: 79, y: 418, w: 265, h: 48, name: "제주여행자", lv: 7, meta: "후기 18 · 별점평균 4.6 · 팔로워 3" }],
+    },
+  };
+
+  function device(key, top = 0, cls = "") {
+    const r = RAW[key];
+    const profs = (r.profs || []).map((p) => `
+      <div class="mock" style="left:${p.x - 62}px;top:${p.y}px;width:${p.w}px;height:${p.h}px">
+        <span class="av ${p.emoji ? "" : "blank"}" style="${p.bg ? `background:${p.bg}` : ""}">${p.emoji || ""}</span>
+        <div><div class="nick"><span class="name">${p.name}</span><span class="lv">Lv.${p.lv}</span></div>
+        <div class="meta">${p.meta}</div></div>
+      </div>`).join("");
+    const pills = (r.pills || []).map((p) => `
+      <div class="pill" style="left:${p.x - 62}px;top:${p.y}px;width:${p.w}px;height:${p.h}px">
+        <img src="${r.img}" alt="" style="left:${-p.from}px;top:${-p.y}px">
+        <span><i>${p.emoji}</i>${p.label}</span>
+      </div>`).join("");
+    return `<div class="device ${cls}"><div class="crop" style="top:${top}px">
+      <img src="${r.img}" alt="">
+      <div style="position:absolute;inset:0;transform:translateY(0)">${profs}${pills}</div>
+    </div></div>`;
+  }
 
   const SHOTS = {
     1: {
-      img: "../raw/raw-1-cafe-summary.png", top: -64,
-      blur: [[243, 425, 70, 26]],
+      raw: "summary", top: -64,
       eyebrow: "네이버 지도 + 카카오맵",
       title: "리뷰 옆 <em>카카오</em> 탭 하나로<br>카카오맵 별점까지",
       sub: "네이버 지도에서 장소를 열면 같은 업체의<br>카카오맵 별점과 후기 수가 바로 보여요.",
     },
     2: {
-      img: "../raw/raw-2-cafe-list.png", top: 0,
-      blur: [[17, 532, 260, 46]],
+      raw: "list", top: 0,
       eyebrow: "네이버 디자인 그대로",
       title: "이런 점이 좋았어요부터<br><em>후기 목록</em>까지",
       sub: "추천순·최신순 정렬, 사진 후기만 보기,<br>더보기로 이어 읽기까지 지원해요.",
     },
     3: {
-      img: "../raw/raw-3-guksu-reply.png", top: 0,
-      blur: [[17, 418, 270, 46]],
+      raw: "guksu", top: 0,
       eyebrow: "정확한 지점 연결",
       title: "체인점도 <em>정확한 지점</em>으로",
       sub: "이름·동네·전화번호·거리를 함께 비교해 같은 업체를 찾고,<br>애매하면 후보에서 직접 고를 수 있어요.",
     },
   };
 
-  function promo() {
-    stage.innerHTML = `
-      <div class="promo">
-        <img class="logo" src="${ICON}" alt="">
-        <div>
-          <h2>네이버 지도에서<br><em>카카오맵 후기</em>까지</h2>
-          <div class="tabs"><span>메뉴</span><span>리뷰</span><span class="on">카카오</span><span>사진</span></div>
-          <div class="score"><b>4.3</b><span class="stars">★★★★<i>★</i></span><span>후기 104개</span></div>
-        </div>
-      </div>`;
-    if (q.get("promo") === "small") {
-      // Small tile: drop the score row so the text stays legible at 440 x 280.
-      stage.querySelector(".score").remove();
-    } else {
-      document.body.classList.add("marquee");
-    }
-  }
-
   function shot(n) {
     const s = SHOTS[n];
     stage.innerHTML = `
       <div class="copy">
-        <div class="eyebrow"><img src="${ICON}" alt="">${s.eyebrow}</div>
+        <div class="eyebrow">${logo()}${s.eyebrow}</div>
         <h1>${s.title}</h1>
         <p class="sub">${s.sub}</p>
       </div>
-      <div class="note">※ 네이버 및 카카오와 관련 없는 개인 프로젝트입니다.</div>
-      <div class="device"><div class="crop" style="top:${s.top}px">
-        <img src="${s.img}" alt="">
-        ${s.blur.map(([x, y, w, h]) => `<div class="blur" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></div>`).join("")}
-      </div></div>`;
+      <div class="note">※ 네이버 및 카카오와 관련 없는 개인 프로젝트입니다. 화면 속 프로필은 예시입니다.</div>
+      ${device(s.raw, s.top)}`;
   }
 
-  if (q.get("promo")) promo(); else shot(Number(q.get("n") || 1));
+  function small() {
+    stage.innerHTML = `
+      <div class="promo">
+        ${logo()}
+        <div>
+          <h2>네이버 지도에서<br><em>카카오맵 후기</em>까지</h2>
+          <div class="tabs"><span>메뉴</span><span>리뷰</span><span class="on">카카오</span><span>사진</span></div>
+        </div>
+      </div>`;
+  }
+
+  function marquee() {
+    stage.innerHTML = `
+      <div class="mq-copy">
+        ${logo()}
+        <h2>네이버 지도에서<br><em>카카오맵 후기</em>까지 한 번에</h2>
+        <p>리뷰 옆 '카카오' 탭 하나로,<br>별점과 후기 목록을 네이버 디자인 그대로.</p>
+      </div>
+      <div class="mq-scene">
+        ${device("summary", -330, "back")}
+        ${device("list", -122, "front")}
+      </div>`;
+  }
+
+  const promo = q.get("promo");
+  if (promo === "small") small();
+  else if (promo === "marquee") marquee();
+  else shot(Number(q.get("n") || 1));
 </script>
 </body>
 </html>
