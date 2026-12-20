@@ -6,6 +6,8 @@
   "scripts": {
     "test": "node --test tests/match.test.js",
     "eval": "node tools/eval-match.mjs",
-    "icons": "node tools/make-icons.js"
+    "icons": "node tools/make-icons.js",
+    "package": "node tools/package.mjs",
+    "store-images": "node tools/render-store.mjs"
   }
 }
