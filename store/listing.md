@@ -85,7 +85,9 @@ Reviews at Once는 네이버 지도 장소 상세 화면의 '리뷰' 탭 옆에 
   - 신용도 판단이나 대출 목적으로 사용자 데이터를 사용하거나 전송하지 않음
 
 **개인정보처리방침 URL**
-`store/privacy-policy.html`을 공개 주소에 올린 뒤 그 주소를 넣습니다. (예: GitHub Pages)
+https://yutaejeong.github.io/reviews-at-once/store/privacy-policy.html
+
+(GitHub Pages로 `main` 브랜치의 `store/privacy-policy.html`을 게시합니다. 파일을 고쳐 푸시하면 자동으로 바뀝니다.)
 
 ## 그래픽 자산
 
