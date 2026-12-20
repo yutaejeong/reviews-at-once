@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 226">
+  <!-- Example photo: salmon pasta on a dark plate, seen from above. -->
+  <defs>
+    <radialGradient id="plate" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#3a3a3e"/><stop offset="1" stop-color="#18181b"/></radialGradient>
+    <linearGradient id="salmon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffab7a"/><stop offset="1" stop-color="#ef6f3f"/></linearGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="2" dy="5" stdDeviation="5" flood-color="#000" flood-opacity=".45"/></filter>
+  </defs>
+  <rect width="180" height="226" fill="#5b5550"/>
+  <g filter="url(#sh)"><circle cx="90" cy="116" r="92" fill="url(#plate)"/></g>
+  <g fill="none" stroke-linecap="round" stroke-width="4">
+    <path d="M40 120c10-40 70-50 96-20s-6 70-46 64-50-40-20-56 52 4 44 24" stroke="#e8823a"/>
+    <path d="M48 140c-8-30 30-60 66-50s34 50 4 62-58-4-50-26 40-24 50-6" stroke="#f0974c"/>
+    <path d="M34 104c20-28 80-30 100 6M42 160c24 20 80 16 96-14" stroke="#d96f2c"/>
+    <path d="M60 96c20-14 52-10 62 8M56 150c18 12 48 10 62-4" stroke="#f5a95c"/>
+  </g>
+  <g fill="none" stroke="#8b3f8c" stroke-width="2.5" stroke-linecap="round" opacity=".85">
+    <path d="M44 92l10 6M52 84l6 10M130 150l10-4M124 160l12 2M70 174l8-6"/>
+  </g>
+  <g transform="rotate(-18 100 96)">
+    <rect x="66" y="78" width="72" height="34" rx="9" fill="url(#salmon)"/>
+    <g stroke="#ffe2cf" stroke-width="3" stroke-linecap="round" opacity=".85"><path d="M80 82l-6 26M96 82l-6 26M112 82l-6 26M128 82l-6 26"/></g>
+  </g>
+  <g fill="#5f9e3c"><circle cx="70" cy="128" r="3"/><circle cx="112" cy="134" r="3"/><circle cx="96" cy="150" r="2.5"/><circle cx="58" cy="112" r="2.5"/></g>
+  <g fill="#f6f1e4"><circle cx="122" cy="118" r="2"/><circle cx="84" cy="140" r="2"/><circle cx="66" cy="146" r="1.6"/></g>
+</svg>

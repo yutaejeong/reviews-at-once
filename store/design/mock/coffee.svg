@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 352 220">
+  <!-- Example photo: a latte, a hot coffee and an iced americano on a wooden table. -->
+  <defs>
+    <linearGradient id="table" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8b48b"/><stop offset="1" stop-color="#b98c60"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3efe8"/><stop offset=".55" stop-color="#fffdf8"/><stop offset="1" stop-color="#e2dcd2"/></linearGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8e6e1"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#d9d6d0"/></linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a170d"/><stop offset=".5" stop-color="#4a2a16"/><stop offset="1" stop-color="#22130b"/></linearGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="4" dy="6" stdDeviation="5" flood-color="#5a3a1e" flood-opacity=".35"/></filter>
+  </defs>
+  <rect width="352" height="220" fill="url(#table)"/>
+  <g stroke="#a97a4f" stroke-opacity=".35" stroke-width="2" fill="none">
+    <path d="M0 40c80-8 180 6 352-4M0 96c100-10 200 8 352-2M0 150c90-6 210 10 352 0M0 196c120-8 220 6 352-2"/>
+  </g>
+  <g filter="url(#sh)">
+    <path d="M22 54h88l-8 150H30z" fill="url(#glass)"/>
+    <ellipse cx="66" cy="54" rx="44" ry="13" fill="#fbf6ec"/>
+    <ellipse cx="66" cy="54" rx="34" ry="9" fill="#efe2cc"/>
+    <path d="M26 92h80l-1 8H27z" fill="#e8dcc7" opacity=".7"/>
+  </g>
+  <g filter="url(#sh)">
+    <path d="M130 70h104c0 70-12 110-52 110s-52-40-52-110z" fill="url(#cup)"/>
+    <path d="M234 86c26-2 30 34 2 40" fill="none" stroke="#e4e1dc" stroke-width="9"/>
+    <ellipse cx="182" cy="70" rx="52" ry="15" fill="#f4f2ee"/>
+    <ellipse cx="182" cy="71" rx="44" ry="11" fill="#5b3a22"/>
+    <ellipse cx="174" cy="69" rx="16" ry="4" fill="#8a6141" opacity=".7"/>
+  </g>
+  <g filter="url(#sh)">
+    <path d="M252 -10h88l-8 214h-72z" fill="url(#ice)"/>
+    <g fill="#fff" fill-opacity=".22"><rect x="262" y="10" width="26" height="24" rx="5" transform="rotate(-8 275 22)"/><rect x="296" y="28" width="28" height="24" rx="5" transform="rotate(10 310 40)"/><rect x="270" y="52" width="24" height="22" rx="5" transform="rotate(4 282 63)"/></g>
+    <path d="M258 -10h10l-4 210h-6z" fill="#fff" fill-opacity=".18"/>
+  </g>
+</svg>

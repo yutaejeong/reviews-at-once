@@ -52,4 +52,4 @@ npm run store-images          # store/ 의 스크린샷·프로모션 타일 다
 - 버전을 올릴 때는 `manifest.json` 의 `version` 을 먼저 바꿉니다.
 - 스토어 등록 문안, 권한 사유, 데이터 공개 항목은 [`store/listing.md`](store/listing.md) 에 있습니다.
 - 개인정보처리방침은 [`store/privacy-policy.html`](store/privacy-policy.html) 이며, GitHub Pages로 https://yutaejeong.github.io/reviews-at-once/store/privacy-policy.html 에 게시됩니다.
-- `npm run store-images` 는 git에 올리지 않는 `store/raw/` 의 원본 캡처(1280×800)를 씁니다. 원본에는 지도 위 개인 위치나 후기 작성자 닉네임이 보일 수 있으니, 스토어 이미지는 장소 패널만 잘라 쓰고 후기 작성자 프로필은 예시 프로필로 덮습니다(`store/design/shots.html`).
+- `npm run store-images` 는 git에 올리지 않는 `store/raw/` 의 원본 캡처(1280×800)를 씁니다. 원본에는 지도 위 개인 위치나 후기 작성자 닉네임이 보일 수 있으니, 스토어 이미지는 장소 패널만 잘라 쓰고 후기 작성자 프로필과 사진은 예시(`store/design/mock/`)로 덮습니다(`store/design/shots.html`).

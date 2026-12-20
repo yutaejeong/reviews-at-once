@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <!-- Rendered by tools/render-store.mjs. ?n=1..3 picks the screenshot; ?promo=small|marquee picks a tile.
-     Real reviewers' names and avatars in the raw captures are covered with made-up profiles. -->
+     Everything other people made in the raw captures is covered: reviewers get made-up profiles and
+     their photos are replaced by the example illustrations in mock/. -->
 <style>
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; }
@@ -38,9 +39,12 @@
   .mock .lv { padding: 0 5px; border-radius: 4px; background: rgba(80,136,229,.08); font-size: 11px; font-weight: 700; line-height: 18px; color: #006cff; }
   .mock .meta { white-space: nowrap; margin-top: 3px; font-size: 13px; line-height: 16px; color: #8c8c8c; }
 
-  /* Made-up uploader label on a Naver photo; the backdrop is copied from beside it in the same photo. */
-  .pill { position: absolute; overflow: hidden; }
-  .pill > img { position: absolute; width: 1280px; height: 800px; }
+  /* Example photo laid exactly over a real one. */
+  .photo { position: absolute; overflow: hidden; background: #ddd; }
+  .photo img { display: block; width: 100%; height: auto; }
+
+  /* Made-up uploader label, drawn on top of an example photo. */
+  .pill { position: absolute; }
   .pill > span { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 4px;
                  color: #fff; font: 700 13px Arial, "Malgun Gothic", sans-serif; letter-spacing: 0; text-shadow: 0 0 3px rgba(0,0,0,.5); }
   .pill i { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-style: normal; background: #ffe7c2; }
@@ -86,14 +90,24 @@
   const RAW = {
     summary: {
       img: "../raw/raw-1-cafe-summary.png",
-      pills: [{ x: 302, y: 426, w: 56, h: 24, from: 360, label: "다온", emoji: "🌿" }],
+      photos: [
+        { x: 79, y: 247, w: 210, h: 210, src: "cafe-window", r: "12px" },
+        { x: 295, y: 247, w: 140, h: 210, src: "cafe-room", r: "12px" },
+        { x: 441, y: 247, w: 40, h: 210, src: "cafe-window", r: "12px 0 0 12px" },
+      ],
+      pills: [{ x: 302, y: 426, w: 56, h: 24, label: "다온", emoji: "🌿" }],
     },
     list: {
       img: "../raw/raw-2-cafe-list.png",
+      photos: [{ x: 79, y: 589, w: 352, h: 149, src: "coffee", r: "10px 10px 0 0" }],
       profs: [{ x: 79, y: 534, w: 265, h: 48, emoji: "☕", bg: "#fde7c9", name: "커피한잔", lv: 24, meta: "후기 312 · 별점평균 4.2 · 팔로워 58" }],
     },
     guksu: {
       img: "../raw/raw-3-guksu-reply.png",
+      photos: [
+        { x: 79, y: 475, w: 180, h: 226, src: "bossam", r: "10px 0 0 10px" },
+        { x: 261, y: 475, w: 180, h: 226, src: "pasta", r: "0 10px 10px 0" },
+      ],
       profs: [{ x: 79, y: 418, w: 265, h: 48, name: "제주여행자", lv: 7, meta: "후기 18 · 별점평균 4.6 · 팔로워 3" }],
     },
   };
@@ -106,14 +120,17 @@
         <div><div class="nick"><span class="name">${p.name}</span><span class="lv">Lv.${p.lv}</span></div>
         <div class="meta">${p.meta}</div></div>
       </div>`).join("");
+    const photos = (r.photos || []).map((p) => `
+      <div class="photo" style="left:${p.x - 62}px;top:${p.y}px;width:${p.w}px;height:${p.h}px;border-radius:${p.r}">
+        <img src="mock/${p.src}.svg" alt="">
+      </div>`).join("");
     const pills = (r.pills || []).map((p) => `
       <div class="pill" style="left:${p.x - 62}px;top:${p.y}px;width:${p.w}px;height:${p.h}px">
-        <img src="${r.img}" alt="" style="left:${-p.from}px;top:${-p.y}px">
         <span><i>${p.emoji}</i>${p.label}</span>
       </div>`).join("");
     return `<div class="device ${cls}"><div class="crop" style="top:${top}px">
       <img src="${r.img}" alt="">
-      <div style="position:absolute;inset:0;transform:translateY(0)">${profs}${pills}</div>
+      <div style="position:absolute;inset:0;transform:translateY(0)">${photos}${profs}${pills}</div>
     </div></div>`;
   }
 
@@ -146,7 +163,7 @@
         <h1>${s.title}</h1>
         <p class="sub">${s.sub}</p>
       </div>
-      <div class="note">※ 네이버 및 카카오와 관련 없는 개인 프로젝트입니다. 화면 속 프로필은 예시입니다.</div>
+      <div class="note">※ 네이버 및 카카오와 관련 없는 개인 프로젝트입니다. 화면 속 프로필과 사진은 예시입니다.</div>
       ${device(s.raw, s.top)}`;
   }
 

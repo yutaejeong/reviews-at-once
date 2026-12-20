@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 210">
+  <!-- Example photo: a cafe window onto autumn trees. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e7b8"/><stop offset="1" stop-color="#f1c977"/></linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4429"/><stop offset="1" stop-color="#4a2d1a"/></linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.6"/></filter>
+  </defs>
+  <rect width="210" height="210" fill="#3b2a20"/>
+  <rect x="14" y="14" width="182" height="128" fill="url(#sky)"/>
+  <g filter="url(#soft)">
+    <circle cx="30" cy="40" r="26" fill="#f2a43a"/><circle cx="70" cy="28" r="24" fill="#f7c948"/>
+    <circle cx="112" cy="44" r="30" fill="#e9852b"/><circle cx="160" cy="30" r="28" fill="#f4b740"/>
+    <circle cx="188" cy="70" r="26" fill="#d9662a"/><circle cx="40" cy="92" r="30" fill="#f6bd3d"/>
+    <circle cx="92" cy="96" r="28" fill="#c9541f"/><circle cx="140" cy="94" r="32" fill="#f0a032"/>
+    <circle cx="186" cy="118" r="22" fill="#e4892c"/><circle cx="20" cy="132" r="18" fill="#b8481c"/>
+    <circle cx="74" cy="60" r="14" fill="#fbe27a"/><circle cx="130" cy="66" r="12" fill="#fde58a"/>
+  </g>
+  <path d="M60 142V90M150 142V84" stroke="#5a3b25" stroke-width="3"/>
+  <g fill="none" stroke="#1d1510" stroke-width="6"><rect x="14" y="14" width="182" height="128"/><path d="M75 14v128M135 14v128"/></g>
+  <rect y="142" width="210" height="14" fill="url(#wood)"/>
+  <rect y="156" width="210" height="54" fill="#2c1f17"/>
+  <g fill="#5b3a24">
+    <rect x="26" y="166" width="34" height="8" rx="2"/><rect x="30" y="174" width="4" height="36"/><rect x="52" y="174" width="4" height="36"/>
+    <rect x="88" y="166" width="34" height="8" rx="2"/><rect x="92" y="174" width="4" height="36"/><rect x="114" y="174" width="4" height="36"/>
+    <rect x="150" y="166" width="34" height="8" rx="2"/><rect x="154" y="174" width="4" height="36"/><rect x="176" y="174" width="4" height="36"/>
+  </g>
+  <g fill="#6f8f3a"><ellipse cx="196" cy="150" rx="12" ry="18"/><ellipse cx="186" cy="156" rx="8" ry="12" fill="#86a64a"/></g>
+</svg>

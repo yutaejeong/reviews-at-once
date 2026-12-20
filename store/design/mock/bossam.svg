@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 226">
+  <!-- Example photo: noodle soup and sliced pork on a tray, seen from above. -->
+  <defs>
+    <radialGradient id="broth" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#fbf7ee"/><stop offset="1" stop-color="#e9e0cc"/></radialGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="2" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".3"/></filter>
+  </defs>
+  <rect width="180" height="226" fill="#a8adb3"/>
+  <rect x="-10" y="60" width="200" height="180" rx="16" fill="#c49a6c"/>
+  <g stroke="#a67b4f" stroke-width="2" opacity=".5"><path d="M0 90h180M0 120h180M0 150h180M0 180h180M0 210h180"/></g>
+  <g filter="url(#sh)">
+    <circle cx="36" cy="36" r="44" fill="#f8f8f6"/>
+    <circle cx="36" cy="36" r="36" fill="url(#broth)"/>
+    <g fill="none" stroke="#f3ead6" stroke-width="3" stroke-linecap="round">
+      <path d="M8 30c14-10 30 8 46-2M10 42c16-8 30 8 48 0M14 54c12-6 24 6 38 0M14 18c14-6 26 8 40 0"/>
+    </g>
+    <circle cx="44" cy="28" r="5" fill="#7db55a"/><circle cx="22" cy="46" r="4" fill="#7db55a"/>
+  </g>
+  <g filter="url(#sh)">
+    <circle cx="150" cy="30" r="22" fill="#f6f6f4"/><circle cx="150" cy="30" r="15" fill="#d9442a"/>
+    <circle cx="146" cy="26" r="4" fill="#f0816a" opacity=".7"/>
+  </g>
+  <g filter="url(#sh)">
+    <rect x="22" y="96" width="150" height="88" rx="10" fill="#8b6340"/>
+    <g>
+      <rect x="32" y="104" width="128" height="16" rx="4" fill="#f2e6da"/><rect x="32" y="104" width="128" height="4" rx="2" fill="#a86c46"/>
+      <rect x="32" y="124" width="128" height="16" rx="4" fill="#efe1d2"/><rect x="32" y="124" width="128" height="4" rx="2" fill="#a86c46"/>
+      <rect x="32" y="144" width="128" height="16" rx="4" fill="#f4e9de"/><rect x="32" y="144" width="128" height="4" rx="2" fill="#a86c46"/>
+      <rect x="32" y="164" width="128" height="14" rx="4" fill="#eddccc"/><rect x="32" y="164" width="128" height="4" rx="2" fill="#a86c46"/>
+    </g>
+  </g>
+  <g filter="url(#sh)">
+    <ellipse cx="60" cy="206" rx="40" ry="18" fill="#f7f7f5"/>
+    <g fill="#d8e8a8"><ellipse cx="48" cy="204" rx="16" ry="8"/><ellipse cx="68" cy="208" rx="14" ry="7" fill="#c6dc8e"/></g>
+    <path d="M110 200c10-8 26-8 40 0" stroke="#5f9e3c" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <path d="M118 212c10-6 22-6 32 0" stroke="#4d8a30" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>
