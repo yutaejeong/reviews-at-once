@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Reviews at Once — 네이버 지도 속 카카오맵 후기",
   "short_name": "Reviews at Once",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "네이버 지도 '리뷰' 탭 옆에 '카카오' 탭을 붙여, 카카오맵 별점과 후기 목록을 네이버 디자인 그대로 보여줍니다. 정렬·사진 후기 필터 지원, 별도 서버 없음.",
   "icons": {
     "16": "icons/icon16.png",
