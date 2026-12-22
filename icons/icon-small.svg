@@ -1,16 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-  <!-- 16px toolbar icon: the same tile and pin; a red dot stands in for the star that survives at this size. -->
+  <!-- 16px toolbar icon: the same pin, filling the full height, with a slightly larger hole. -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2ee27f"/>
-      <stop offset=".42" stop-color="#03c75a"/>
-      <stop offset=".68" stop-color="#8fd43a"/>
-      <stop offset=".86" stop-color="#ffd61f"/>
-      <stop offset="1" stop-color="#ffc800"/>
+    <linearGradient id="pin" gradientUnits="userSpaceOnUse" x1="3.3" y1=".7" x2="12.7" y2="13.7">
+      <stop offset="0" stop-color="#00bf59"/>
+      <stop offset=".3" stop-color="#1fca55"/>
+      <stop offset=".58" stop-color="#96d835"/>
+      <stop offset=".82" stop-color="#ffd91f"/>
+      <stop offset="1" stop-color="#ffc400"/>
     </linearGradient>
   </defs>
-  <rect width="16" height="16" rx="3.5" fill="url(#bg)"/>
-  <path fill="#00431f" fill-opacity=".3" d="M8 15c-.3 0-4.2-3.6-4.2-6.6a4.2 4.2 0 0 1 8.4 0C12.2 11.4 8.3 15 8 15z"/>
-  <path fill="#fff" d="M8 14.2c-.3 0-4.2-3.6-4.2-6.6a4.2 4.2 0 0 1 8.4 0c0 3-3.9 6.6-4.2 6.6z"/>
-  <circle cx="8" cy="7.6" r="2" fill="#f4361e"/>
+  <path fill="url(#pin)"
+        d="M8 16c-.5 0-.9-.3-1.2-.8C5.6 13.1 2 10 2 6a6 6 0 0 1 12 0c0 4-3.6 7.1-4.8 9.2-.3.5-.7.8-1.2.8z"/>
+  <circle cx="8" cy="6" r="2.5" fill="#fff"/>
 </svg>
