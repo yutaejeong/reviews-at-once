@@ -1,0 +1,7 @@
+# Only the search relay is deployed.
+/*
+!/api
+!/src
+/src/*
+!/src/match.js
+!/vercel.json

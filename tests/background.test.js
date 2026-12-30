@@ -49,9 +49,24 @@ test("match searches the official API near the place, with the saved key", async
   assert.equal(headers.Authorization, "KakaoAK abc");
 });
 
-test("without a key nothing is sent, but remembered places still work", async () => {
+test("without a key the relay does the search in one request", async () => {
+  const result = { status: "matched", place: { id: "22400284" }, candidates: [] };
+  const w = worker((url, opt) => {
+    assert.equal(opt.method, "POST");
+    assert.equal(url.search, "", "the viewed place must not be in the URL");
+    assert.equal(JSON.parse(opt.body).place.naverId, undefined);
+    return { body: JSON.parse(opt.body).query ? { candidates: [{ id: "7" }] } : result };
+  });
+  assert.equal((await w.send({ type: "match", place: PLACE })).data.place.id, "22400284");
+  assert.equal((await w.send({ type: "search", query: "q", place: PLACE })).data[0].id, "7");
+  assert.equal(w.calls.length, 2);
+  assert.ok(w.calls.every((c) => c.url.pathname === "/api/places" && !c.headers.Authorization));
+});
+
+test("a failing relay offers the alternatives; remembered places need no search", async () => {
+  const down = worker(() => ({ status: 503, body: {} }));
+  assert.equal((await down.send({ type: "match", place: PLACE })).code, "KEY");
   const w = worker(() => assert.fail("no request expected"), { "override:2": { id: "9" } });
-  assert.equal((await w.send({ type: "match", place: PLACE })).code, "KEY");
   assert.equal((await w.send({ type: "match", place: { ...PLACE, naverId: "2" } })).data.place.id, "9");
 });
 

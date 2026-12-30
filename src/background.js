@@ -2,26 +2,28 @@
 importScripts("match.js");
 
 const M = self.RAOMatch;
-// Official Kakao Local API; needs the user's own REST API key (options page).
+// Search goes through our relay (api/places.js), or straight to the official
+// Kakao Local API when the user saved their own REST API key (options page).
+const RELAY_URL = "https://reviews-at-once.vercel.app/api/places";
 const SEARCH_URL = "https://dapi.kakao.com/v2/local/search/keyword.json";
 const KEY_NAME = "kakaoRestKey";
-const NEARBY_RADIUS_M = 2000; // automatic matches are always closer than this
 const REVIEWS_URL = "https://place.map.kakao.com/places/tab/reviews/kakaomap/";
 const MATCH_TTL_MS = 6 * 60 * 60 * 1000;
 const REVIEW_TTL_MS = 5 * 60 * 1000;
 
 const reviewCache = new Map(); // url -> { at, data }
 
-/** An error the user fixes on the options page, not by retrying. */
+/** Search is unavailable: offer an own API key or a pasted link instead. */
 function keyError(message) {
-  return Object.assign(new Error(message), { code: "KEY" });
+  return Object.assign(new Error(message), { code: "KEY", fatal: true });
 }
 
-async function fetchJson(url, { timeout = 10000, headers = {} } = {}) {
+async function fetchJson(url, { timeout = 10000, headers = {}, ...init } = {}) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeout);
   try {
     const res = await fetch(url, {
+      ...init,
       headers: { Accept: "application/json", ...headers },
       credentials: "omit",
       signal: ctrl.signal,
@@ -39,16 +41,32 @@ async function fetchJson(url, { timeout = 10000, headers = {} } = {}) {
   }
 }
 
-/** Keyword search. `near` ({ lat, lon }) limits results to the surroundings. */
-async function kakaoSearch(query, { near = null, key = null } = {}) {
-  key = key || (await chrome.storage.local.get(KEY_NAME))[KEY_NAME];
-  if (!key) throw keyError("카카오 REST API 키를 등록하면 같은 장소를 자동으로 찾아요.");
-  const params = new URLSearchParams({ query });
-  if (near && Number.isFinite(near.lat) && Number.isFinite(near.lon)) {
-    params.set("x", String(near.lon));
-    params.set("y", String(near.lat));
-    params.set("radius", String(NEARBY_RADIUS_M));
+async function ownKey() {
+  return (await chrome.storage.local.get(KEY_NAME))[KEY_NAME] || null;
+}
+
+/** Sends only what matching needs, not e.g. the Naver place id. */
+async function relay({ place, query }) {
+  const { name, category, address, roadAddress, phone, lat, lon } = place || {};
+  try {
+    return await fetchJson(RELAY_URL, {
+      method: "POST",
+      timeout: 35000, // the relay may try several queries
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, place: { name, category, address, roadAddress, phone, lat, lon } }),
+    });
+  } catch (e) {
+    throw keyError(
+      e.status === 429
+        ? "검색을 너무 자주 했어요. 잠시 뒤에 다시 시도해 주세요."
+        : "지금은 장소 검색 서버를 쓸 수 없어요. 잠시 뒤에 다시 시도하거나 내 카카오 API 키를 등록해 주세요."
+    );
   }
+}
+
+/** Keyword search with the user's own key. */
+async function kakaoSearch(query, { near = null, key }) {
+  const params = M.searchParams(query, near);
   try {
     const json = await fetchJson(`${SEARCH_URL}?${params}`, { headers: { Authorization: `KakaoAK ${key}` } });
     return (json.documents || []).map(M.normalizeKakaoPlace);
@@ -79,34 +97,21 @@ async function matchPlace(place) {
   const cached = (await chrome.storage.session.get(cacheKey))[cacheKey];
   if (cached && Date.now() - cached.at < MATCH_TTL_MS) return cached.result;
 
-  const all = [];
-  let ranked = { best: null, candidates: [] };
-  let lastError = null;
-  for (const q of M.buildQueries(place)) {
-    try {
-      all.push(...(await kakaoSearch(q, { near: place })));
-    } catch (e) {
-      if (e.code === "KEY") throw e; // every other query would fail the same way
-      lastError = e;
-      continue;
-    }
-    ranked = M.rankCandidates(place, all);
-    if (ranked.best) break;
-  }
-  if (!all.length && lastError) throw lastError;
-
-  const result = ranked.best
-    ? { status: "matched", place: ranked.best, manual: false, candidates: ranked.candidates.slice(0, 6) }
-    : { status: "ambiguous", place: null, candidates: ranked.candidates.slice(0, 6) };
+  const key = await ownKey();
+  const { result, complete } = key
+    ? await M.findPlace(place, (q) => kakaoSearch(q, { near: place, key }))
+    : { result: await relay({ place }), complete: true };
   // Don't remember a "not found" that may only be a network hiccup.
-  if (result.status === "matched" || !lastError) {
+  if (result.status === "matched" || complete) {
     await chrome.storage.session.set({ [cacheKey]: { at: Date.now(), result } });
   }
   return result;
 }
 
 async function manualSearch(query, place) {
-  const raw = await kakaoSearch(query);
+  const key = await ownKey();
+  if (!key) return (await relay({ place, query })).candidates;
+  const raw = await kakaoSearch(query, { key });
   return M.rankCandidates(place, raw).candidates.slice(0, 10);
 }
 

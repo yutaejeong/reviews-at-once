@@ -34,7 +34,7 @@ $("form").addEventListener("submit", async (e) => {
 
 $("remove").addEventListener("click", async () => {
   await chrome.storage.local.remove(KEY_NAME);
-  show("키를 삭제했어요.");
+  show("키를 삭제했어요. 이제 Reviews at Once 서버로 검색해요.");
   refresh();
 });
 

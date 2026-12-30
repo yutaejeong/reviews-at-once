@@ -1,6 +1,7 @@
 /*
  * Matching a Naver place to a Kakao Map place.
- * Pure functions, shared by the service worker (importScripts) and Node tests (require).
+ * No I/O of its own; shared by the service worker (importScripts), the search
+ * relay in api/ and Node tests (require).
  */
 (function (root) {
   "use strict";
@@ -215,6 +216,47 @@
     return { best, candidates: scored };
   }
 
+  const NEARBY_RADIUS_M = 2000; // automatic matches are always closer than this
+
+  /** Parameters for Kakao's keyword search; `near` ({ lat, lon }) limits it to the surroundings. */
+  function searchParams(query, near) {
+    const params = new URLSearchParams({ query });
+    if (near && Number.isFinite(near.lat) && Number.isFinite(near.lon)) {
+      params.set("x", String(near.lon));
+      params.set("y", String(near.lat));
+      params.set("radius", String(NEARBY_RADIUS_M));
+    }
+    return params;
+  }
+
+  /**
+   * Tries each query with `search(query) -> places` until one candidate is
+   * confident. An error marked `fatal` stops at once; `complete` is false when
+   * some query failed, so a "not found" should not be remembered.
+   */
+  async function findPlace(place, search) {
+    const all = [];
+    let ranked = { best: null, candidates: [] };
+    let lastError = null;
+    for (const q of buildQueries(place)) {
+      try {
+        all.push(...(await search(q)));
+      } catch (e) {
+        if (e.fatal) throw e;
+        lastError = e;
+        continue;
+      }
+      ranked = rankCandidates(place, all);
+      if (ranked.best) break;
+    }
+    if (!all.length && lastError) throw lastError;
+    const candidates = ranked.candidates.slice(0, 6);
+    const result = ranked.best
+      ? { status: "matched", place: ranked.best, manual: false, candidates }
+      : { status: "ambiguous", place: null, candidates };
+    return { result, complete: !lastError };
+  }
+
   const api = {
     normalizeName,
     coreName,
@@ -231,6 +273,8 @@
     parseKakaoLink,
     scoreCandidate,
     rankCandidates,
+    searchParams,
+    findPlace,
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = api;

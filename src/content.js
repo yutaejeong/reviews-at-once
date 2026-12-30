@@ -944,7 +944,7 @@
     const desc = cur
       ? "목록에서 같은 업체를 고르거나, 검색 또는 카카오맵 링크로 연결해 주세요."
       : state.keyIssue
-        ? "키가 없어도 카카오맵 장소 링크를 붙여 넣으면 후기를 볼 수 있어요. 연결은 이 장소에 기억돼요."
+        ? "카카오맵 장소 링크를 붙여 넣으면 후기를 볼 수 있어요. 연결은 이 장소에 기억돼요."
         : `'${naver?.name || "이 장소"}'와 같은 업체를 골라 주세요. 선택은 이 장소에 기억돼요.`;
     const input = h("input", {
       class: "rao-search-input",
@@ -968,6 +968,8 @@
             "div",
             { class: "rao-key" },
             h("p", { class: "rao-key-txt" }, state.keyIssue),
+            h("button", { class: "rao-btn", type: "button", onclick: () => load() }, "다시 시도"),
+            " ",
             h(
               "button",
               { class: "rao-btn", type: "button", onclick: () => send({ type: "openOptions" }).catch(() => {}) },

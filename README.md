@@ -13,8 +13,9 @@
 1. 크롬(또는 크로미움 계열 브라우저)에서 `chrome://extensions` 를 엽니다.
 2. 오른쪽 위 **개발자 모드**를 켭니다.
 3. **압축해제된 확장 프로그램을 로드합니다** → 이 폴더(`reviews-at-once`)를 선택합니다.
-4. 확장 프로그램의 **세부정보 > 확장 프로그램 옵션**에서 카카오 REST API 키를 저장합니다. 키는 [카카오 디벨로퍼스](https://developers.kakao.com/console/app)에서 앱을 만들고 **카카오맵 > 사용 설정**을 켠 뒤 **앱 > 플랫폼 키**에서 복사합니다. 키가 없으면 장소마다 카카오맵 링크를 붙여 넣어 연결할 수 있습니다.
-5. [네이버 지도](https://map.naver.com)에서 장소를 열고 `카카오` 탭을 누릅니다.
+4. [네이버 지도](https://map.naver.com)에서 장소를 열고 `카카오` 탭을 누릅니다.
+
+장소 검색은 중계 서버를 거칩니다. 서버 없이 쓰려면 확장 프로그램 옵션에 본인의 카카오 REST API 키를 저장합니다(카카오 디벨로퍼스에서 **카카오맵 > 사용 설정**을 켠 앱의 키).
 
 ## 동작 방식
 
@@ -23,6 +24,7 @@
 | `src/bridge.js` | 페이지(MAIN world)에서 네이버의 Apollo 캐시를 읽어 장소 이름·주소·좌표·전화번호를 넘겨 줍니다. |
 | `src/content.js` / `content.css` | `pcmap.place.naver.com` 프레임(지도 안의 `entryIframe`)에 탭과 패널을 그립니다. 네이버 탭 콘텐츠는 숨기기만 하고, 네이버 탭을 누르면 그대로 돌려줍니다. |
 | `src/background.js` | 카카오맵 검색과 후기 API를 호출하고, 매칭 결과(세션)와 수동 선택(로컬)을 저장합니다. |
+| `api/places.js` | 검색 중계 서버(Vercel Function). 카카오 API 키를 보관하고 장소 검색만 대신합니다. |
 | `src/match.js` | 이름 유사도(지점명 제거 포함) + 거리 + 전화번호로 카카오 장소를 고릅니다. |
 
 매칭은 `이름 + 동`, `지점명 뺀 이름 + 동`, `이름 + 구`, `이름`, `전화번호` 순으로 카카오맵을 검색하고, 확신할 만한 후보(예: 150m 이내 + 이름 유사, 전화번호 일치 + 500m 이내)가 나오면 멈춥니다.
@@ -41,6 +43,15 @@ node tools/harness.mjs 1705794653 --shot out.png --actions sort:LATEST,more,phot
 ```
 
 `tools/harness.mjs` 는 Playwright가 설치한 Chromium(`%LOCALAPPDATA%/ms-playwright`)에 확장을 올려 헤드리스로 탭·패널 상태를 점검합니다. 다른 Chromium을 쓰려면 `--chrome <path>` 또는 `RAO_CHROME` 환경 변수를 지정하세요.
+
+## 검색 중계 서버
+
+Vercel 프로젝트 `reviews-at-once` (https://reviews-at-once.vercel.app) 에 배포합니다. `.vercelignore` 가 `api/` 와 `src/match.js` 만 올립니다.
+
+```bash
+vercel deploy --prod                                # api/ 나 src/match.js 를 바꾼 뒤
+vercel env add KAKAO_REST_API_KEY production        # 키 교체 후 다시 배포
+```
 
 ## 출시 (Chrome 웹 스토어)
 
