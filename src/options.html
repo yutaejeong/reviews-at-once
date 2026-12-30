@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>Reviews at Once 설정</title>
+    <style>
+      body { max-width: 560px; margin: 48px auto; padding: 0 20px; font: 15px/1.6 "Malgun Gothic", sans-serif; color: #222; }
+      h1 { font-size: 22px; }
+      form { display: flex; gap: 8px; margin: 20px 0 8px; }
+      input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid #ccc; border-radius: 6px; font: inherit; }
+      button { padding: 10px 16px; border: 1px solid #ccc; border-radius: 6px; background: #fff; font: inherit; cursor: pointer; }
+      button[type="submit"] { border-color: #03875a; background: #03875a; color: #fff; }
+      button:disabled { opacity: 0.6; cursor: default; }
+      #status { min-height: 24px; }
+      #status.error { color: #c62828; }
+    </style>
+  </head>
+  <body>
+    <h1>카카오 REST API 키</h1>
+    <p>네이버 지도에서 보고 있는 업체를 카카오맵에서 찾을 때 씁니다.</p>
+    <form id="form">
+      <input id="key" type="password" autocomplete="off" spellcheck="false" aria-label="카카오 REST API 키" required />
+      <button id="save" type="submit">확인 후 저장</button>
+    </form>
+    <p id="status" role="status"></p>
+    <button id="remove" type="button" hidden>저장된 키 삭제</button>
+    <h2>키 발급 방법</h2>
+    <ol>
+      <li><a href="https://developers.kakao.com/console/app" target="_blank" rel="noopener noreferrer">카카오 디벨로퍼스 앱 관리</a>에서 앱을 만듭니다.</li>
+      <li>앱의 <b>카카오맵 &gt; 사용 설정</b>에서 상태를 <b>ON</b>으로 바꿉니다.</li>
+      <li><b>앱 &gt; 플랫폼 키</b>에서 <b>REST API 키</b>를 복사해 위에 붙여 넣습니다. JavaScript 키는 쓸 수 없습니다.</li>
+    </ol>
+    <p>키는 이 브라우저에만 저장되고 카카오 API(dapi.kakao.com)를 호출할 때만 전송됩니다.</p>
+    <script src="options.js"></script>
+  </body>
+</html>

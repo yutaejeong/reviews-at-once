@@ -13,7 +13,8 @@
 1. 크롬(또는 크로미움 계열 브라우저)에서 `chrome://extensions` 를 엽니다.
 2. 오른쪽 위 **개발자 모드**를 켭니다.
 3. **압축해제된 확장 프로그램을 로드합니다** → 이 폴더(`reviews-at-once`)를 선택합니다.
-4. [네이버 지도](https://map.naver.com)에서 장소를 열고 `카카오` 탭을 누릅니다.
+4. 확장 프로그램의 **세부정보 > 확장 프로그램 옵션**에서 카카오 REST API 키를 저장합니다. 키는 [카카오 디벨로퍼스](https://developers.kakao.com/console/app)에서 앱을 만들고 **카카오맵 > 사용 설정**을 켠 뒤 **앱 > 플랫폼 키**에서 복사합니다. 키가 없으면 장소마다 카카오맵 링크를 붙여 넣어 연결할 수 있습니다.
+5. [네이버 지도](https://map.naver.com)에서 장소를 열고 `카카오` 탭을 누릅니다.
 
 ## 동작 방식
 
@@ -26,16 +27,16 @@
 
 매칭은 `이름 + 동`, `지점명 뺀 이름 + 동`, `이름 + 구`, `이름`, `전화번호` 순으로 카카오맵을 검색하고, 확신할 만한 후보(예: 150m 이내 + 이름 유사, 전화번호 일치 + 500m 이내)가 나오면 멈춥니다.
 
-사용하는 카카오맵 엔드포인트(공개 웹에서 쓰는 비공식 API라 바뀔 수 있습니다):
+사용하는 카카오 엔드포인트(검색은 공식 API, 후기는 공개 웹에서 쓰는 비공식 API라 바뀔 수 있습니다):
 
-- `https://search.map.kakao.com/mapsearch/map.daum?q=…`
+- `https://dapi.kakao.com/v2/local/search/keyword.json?query=…&x=…&y=…&radius=2000`
 - `https://place.map.kakao.com/places/tab/reviews/kakaomap/{id}?order=RECOMMENDED|LATEST&only_photo_review=…&previous_last_review_id=…`
 
 ## 개발
 
 ```bash
 npm test                      # 매칭 로직 단위 테스트
-npm run eval                  # 실제 네이버/카카오 데이터로 매칭 정확도 확인
+npm run eval                  # 실제 네이버/카카오 데이터로 매칭 정확도 확인 (KAKAO_REST_API_KEY 필요)
 node tools/harness.mjs 1705794653 --shot out.png --actions sort:LATEST,more,photo
 ```
 

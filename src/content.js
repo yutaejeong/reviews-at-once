@@ -58,6 +58,7 @@
       searchResults: null,
       searchQuery: "",
       searching: false,
+      keyIssue: null, // why search is unavailable until the API key is fixed
     };
   }
 
@@ -168,7 +169,7 @@
           const err = chrome.runtime.lastError;
           if (err) return reject(new Error(err.message));
           if (!res) return reject(new Error("응답이 없어요"));
-          if (!res.ok) return reject(new Error(res.error));
+          if (!res.ok) return reject(Object.assign(new Error(res.error), { code: res.code }));
           resolve(res.data);
         });
       } catch (e) {
@@ -426,6 +427,7 @@
     state.loadingMore = false;
     state.moreError = null;
     state.error = null;
+    state.keyIssue = null;
     render();
     try {
       const match = await ensureMatch();
@@ -450,7 +452,12 @@
       state.cursor = state.reviews.length ? state.reviews[state.reviews.length - 1].review_id : null;
     } catch (e) {
       if (token !== state.token) return;
-      state.error = e.message || String(e);
+      if (e.code === "KEY") {
+        state.keyIssue = e.message;
+        state.view = "chooser";
+      } else {
+        state.error = e.message || String(e);
+      }
     }
     state.loading = false;
     render();
@@ -522,16 +529,28 @@
   async function runSearch(query) {
     query = query.trim();
     if (!query) return;
+    const key = state.placeKey;
     state.searchQuery = query;
     state.searching = true;
     render();
+    let linked = null;
+    let results = null;
+    let keyIssue = null;
     try {
-      const place = await getPlace();
-      state.searchResults = await send({ type: "search", query, place: place || {} });
+      if (/kakao\.com\/|^https?:/i.test(query)) linked = await send({ type: "link", link: query });
+      else results = await send({ type: "search", query, place: (await getPlace()) || {} });
     } catch (e) {
-      state.searchResults = { error: e.message };
+      if (e.code === "KEY") keyIssue = e.message;
+      else results = { error: e.message };
     }
+    if (key !== state.placeKey) return; // the user moved on to another place
     state.searching = false;
+    if (linked) {
+      state.searchQuery = "";
+      return choose(linked);
+    }
+    state.searchResults = results;
+    state.keyIssue = keyIssue;
     render();
   }
 
@@ -916,21 +935,23 @@
     const naver = state.place;
     const cur = state.match?.status === "matched" ? state.match.place : null;
     const list = state.searchResults && !state.searchResults.error ? state.searchResults : state.match?.candidates || [];
-    if (!list.length && !state.searchResults && !state.searching && !state.autoSearched && naver?.name) {
+    if (!list.length && !state.searchResults && !state.searching && !state.autoSearched && !state.keyIssue && naver?.name) {
       // e.g. a remembered manual choice carries no candidates: look them up.
       state.autoSearched = true;
       setTimeout(() => runSearch(naver.name), 0);
     }
-    const title = cur ? "다른 장소 선택" : "카카오맵에서 같은 장소를 찾지 못했어요";
+    const title = cur ? "다른 장소 선택" : state.keyIssue ? "카카오맵 장소를 연결해 주세요" : "카카오맵에서 같은 장소를 찾지 못했어요";
     const desc = cur
-      ? "목록에서 같은 업체를 고르거나 직접 검색해 주세요."
-      : `'${naver?.name || "이 장소"}'와 같은 업체를 골라 주세요. 선택은 이 장소에 기억돼요.`;
+      ? "목록에서 같은 업체를 고르거나, 검색 또는 카카오맵 링크로 연결해 주세요."
+      : state.keyIssue
+        ? "키가 없어도 카카오맵 장소 링크를 붙여 넣으면 후기를 볼 수 있어요. 연결은 이 장소에 기억돼요."
+        : `'${naver?.name || "이 장소"}'와 같은 업체를 골라 주세요. 선택은 이 장소에 기억돼요.`;
     const input = h("input", {
       class: "rao-search-input",
       type: "search",
-      placeholder: "카카오맵 장소 검색",
-      value: state.searchQuery || naver?.name || "",
-      "aria-label": "카카오맵 장소 검색",
+      placeholder: state.keyIssue ? "https://place.map.kakao.com/…" : "장소 이름 또는 카카오맵 링크",
+      value: state.searchQuery || (state.keyIssue ? "" : naver?.name) || "",
+      "aria-label": "장소 이름 또는 카카오맵 링크",
       onkeydown: (e) => {
         if (e.key === "Enter" && !e.isComposing) {
           e.preventDefault();
@@ -942,6 +963,18 @@
       "rao-chooser",
       h("h2", { class: "rao-title" }, title),
       h("p", { class: "rao-sub rao-sub--plain" }, desc),
+      state.keyIssue
+        ? h(
+            "div",
+            { class: "rao-key" },
+            h("p", { class: "rao-key-txt" }, state.keyIssue),
+            h(
+              "button",
+              { class: "rao-btn", type: "button", onclick: () => send({ type: "openOptions" }).catch(() => {}) },
+              "API 키 설정"
+            )
+          )
+        : null,
       h(
         "form",
         {
@@ -952,7 +985,7 @@
           },
         },
         input,
-        h("button", { class: "rao-btn rao-btn--primary", type: "submit", disabled: state.searching }, state.searching ? "검색 중" : "검색")
+        h("button", { class: "rao-btn rao-btn--primary", type: "submit", disabled: state.searching }, state.searching ? "확인 중" : state.keyIssue ? "연결" : "검색")
       ),
       state.searchResults?.error ? h("p", { class: "rao-note" }, state.searchResults.error) : null,
       list.length
@@ -976,14 +1009,16 @@
                   h(
                     "span",
                     { class: "rao-cand-meta" },
-                    c.ratingCount ? [starIcon("rao-star"), ` ${Number(c.rating).toFixed(1)} (${num(c.ratingCount)})`] : "후기 없음",
-                    c.dist != null ? ` · ${formatDistance(c.dist)}` : ""
+                    // The search API has no ratings, so only the distance is known here.
+                    formatDistance(c.dist)
                   )
                 )
               )
             )
           )
-        : h("p", { class: "rao-note" }, state.searchResults ? "검색 결과가 없어요." : "후보가 없어요. 이름을 바꿔 검색해 보세요."),
+        : state.keyIssue || state.searching || state.searchResults?.error
+          ? null
+          : h("p", { class: "rao-note" }, state.searchResults ? "검색 결과가 없어요." : "후보가 없어요. 이름을 바꿔 검색해 보세요."),
       h(
         "div",
         { class: "rao-chooser-foot" },
@@ -1119,6 +1154,11 @@
     },
     true
   );
+
+  // A key saved on the options page takes effect without a page reload.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.kakaoRestKey?.newValue && state.active && state.keyIssue) load();
+  });
 
   let lastHref = location.href;
   function checkLocation() {

@@ -2,12 +2,20 @@
 importScripts("match.js");
 
 const M = self.RAOMatch;
-const SEARCH_URL = "https://search.map.kakao.com/mapsearch/map.daum";
+// Official Kakao Local API; needs the user's own REST API key (options page).
+const SEARCH_URL = "https://dapi.kakao.com/v2/local/search/keyword.json";
+const KEY_NAME = "kakaoRestKey";
+const NEARBY_RADIUS_M = 2000; // automatic matches are always closer than this
 const REVIEWS_URL = "https://place.map.kakao.com/places/tab/reviews/kakaomap/";
 const MATCH_TTL_MS = 6 * 60 * 60 * 1000;
 const REVIEW_TTL_MS = 5 * 60 * 1000;
 
 const reviewCache = new Map(); // url -> { at, data }
+
+/** An error the user fixes on the options page, not by retrying. */
+function keyError(message) {
+  return Object.assign(new Error(message), { code: "KEY" });
+}
 
 async function fetchJson(url, { timeout = 10000, headers = {} } = {}) {
   const ctrl = new AbortController();
@@ -18,7 +26,10 @@ async function fetchJson(url, { timeout = 10000, headers = {} } = {}) {
       credentials: "omit",
       signal: ctrl.signal,
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status, body });
+    }
     return await res.json();
   } catch (e) {
     if (e.name === "AbortError") throw new Error("요청 시간이 초과됐어요");
@@ -28,10 +39,35 @@ async function fetchJson(url, { timeout = 10000, headers = {} } = {}) {
   }
 }
 
-async function kakaoSearch(query) {
-  const url = `${SEARCH_URL}?q=${encodeURIComponent(query)}&msFlag=A&sort=0`;
-  const json = await fetchJson(url);
-  return (json.place || []).map(M.normalizeKakaoPlace);
+/** Keyword search. `near` ({ lat, lon }) limits results to the surroundings. */
+async function kakaoSearch(query, { near = null, key = null } = {}) {
+  key = key || (await chrome.storage.local.get(KEY_NAME))[KEY_NAME];
+  if (!key) throw keyError("카카오 REST API 키를 등록하면 같은 장소를 자동으로 찾아요.");
+  const params = new URLSearchParams({ query });
+  if (near && Number.isFinite(near.lat) && Number.isFinite(near.lon)) {
+    params.set("x", String(near.lon));
+    params.set("y", String(near.lat));
+    params.set("radius", String(NEARBY_RADIUS_M));
+  }
+  try {
+    const json = await fetchJson(`${SEARCH_URL}?${params}`, { headers: { Authorization: `KakaoAK ${key}` } });
+    return (json.documents || []).map(M.normalizeKakaoPlace);
+  } catch (e) {
+    throw explainSearchError(e);
+  }
+}
+
+function explainSearchError(e) {
+  const code = e.body?.code;
+  if (e.status === 401) return keyError("카카오 REST API 키가 올바르지 않아요. 설정에서 다시 확인해 주세요.");
+  if (code === -10 || e.status === 429) return keyError("오늘 쓸 수 있는 카카오 API 호출 한도를 넘었어요.");
+  if (e.status === 403) {
+    const detail = e.body?.msg || e.body?.message;
+    return keyError(
+      `카카오가 이 키의 사용을 거부했어요. 카카오 디벨로퍼스에서 '카카오맵 > 사용 설정'이 켜져 있는지 확인해 주세요.${detail ? ` (${detail})` : ""}`
+    );
+  }
+  return e;
 }
 
 async function matchPlace(place) {
@@ -48,8 +84,9 @@ async function matchPlace(place) {
   let lastError = null;
   for (const q of M.buildQueries(place)) {
     try {
-      all.push(...(await kakaoSearch(q)));
+      all.push(...(await kakaoSearch(q, { near: place })));
     } catch (e) {
+      if (e.code === "KEY") throw e; // every other query would fail the same way
       lastError = e;
       continue;
     }
@@ -89,7 +126,34 @@ async function getReviews({ kakaoId, order = "RECOMMENDED", photoOnly = false, c
   return data;
 }
 
+/** Connect a place by its Kakao Map link; works without an API key. */
+async function placeFromLink(link) {
+  const id = M.parseKakaoLink(link);
+  if (!id) throw new Error("카카오맵 장소 링크가 아니에요. place.map.kakao.com/숫자 형태의 주소를 붙여 넣어 주세요.");
+  try {
+    await getReviews({ kakaoId: id }); // reject a dead link before it is remembered
+  } catch (e) {
+    throw e.status === 404 ? new Error("이 링크의 카카오맵 장소를 찾지 못했어요.") : e;
+  }
+  return M.normalizeKakaoPlace({ id, place_name: `카카오맵 장소 ${id}` });
+}
+
+/** Saves the key only after Kakao accepted it. */
+async function saveKey(raw) {
+  const key = String(raw || "").trim();
+  if (!/^[\w-]+$/.test(key)) throw new Error("REST API 키를 다시 확인해 주세요.");
+  await kakaoSearch("카카오", { key });
+  await chrome.storage.local.set({ [KEY_NAME]: key });
+  return true;
+}
+
 const handlers = {
+  link: (msg) => placeFromLink(msg.link),
+  saveKey: (msg) => saveKey(msg.key),
+  openOptions: async () => {
+    await chrome.runtime.openOptionsPage();
+    return true;
+  },
   match: (msg) => matchPlace(msg.place),
   search: (msg) => manualSearch(msg.query, msg.place),
   reviews: (msg) => getReviews(msg),
@@ -111,6 +175,6 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   Promise.resolve()
     .then(() => handler(msg))
     .then((data) => sendResponse({ ok: true, data }))
-    .catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
+    .catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e), code: e && e.code }));
   return true;
 });

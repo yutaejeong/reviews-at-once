@@ -88,8 +88,8 @@
     return m ? `${m[1]} ${m[2]}` : "";
   }
 
-  // Kakao lists parking lots, ATMs and entrances as separate places next to the business.
-  const AUXILIARY = /(주차장|ATM|출입구|입구|정문|후문|하차장|승차장)$/i;
+  // Kakao lists parking lots, ATMs, toilets and entrances as separate places next to the business.
+  const AUXILIARY = /(주차장|화장실|ATM|출입구|입구|정문|후문|하차장|승차장)$/i;
   function isAuxiliary(cand, place) {
     const label = `${cand.name} ${cand.category}`;
     if (!AUXILIARY.test(String(cand.name).trim()) && !AUXILIARY.test(String(cand.category).trim())) return false;
@@ -129,24 +129,35 @@
     return [...new Set(qs)];
   }
 
-  /** Normalize one entry of the Kakao `map.daum` search response. */
+  /** Normalize one document of the official Kakao keyword search. */
   function normalizeKakaoPlace(p) {
-    const cats = [p.cate_name_depth1, p.cate_name_depth2, p.cate_name_depth3, p.cate_name_depth4]
-      .filter(Boolean);
     return {
-      id: String(p.confirmid || p.id || ""),
-      name: p.name || (p.display_name_info && p.display_name_info.dp_name1) || "",
-      address: p.address || "",
-      roadAddress: p.new_address || "",
-      lat: Number(p.lat),
-      lon: Number(p.lon),
-      tel: p.tel || "",
-      category: p.last_cate_name || cats[cats.length - 1] || "",
-      rating: Number(p.rating_average) || 0,
-      ratingCount: Number(p.rating_count) || 0,
-      blogCount: Number(p.reviewCount) || 0,
-      img: p.img || "",
+      id: String(p.id || ""),
+      name: p.place_name || "",
+      address: p.address_name || "",
+      roadAddress: p.road_address_name || "",
+      lat: p.y ? Number(p.y) : NaN,
+      lon: p.x ? Number(p.x) : NaN,
+      tel: p.phone || "",
+      category: String(p.category_name || "").split(">").pop().trim(),
     };
+  }
+
+  /** Kakao place id from a Kakao Map place link, or "" when it is not one. */
+  function parseKakaoLink(text) {
+    const s = String(text || "").trim();
+    let url;
+    try {
+      url = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
+    } catch {
+      return "";
+    }
+    let m = null;
+    if (url.hostname === "place.map.kakao.com") m = url.pathname.match(/^\/(?:m\/)?(\d+)\/?$/);
+    else if (/^(?:m\.)?map\.kakao\.com$/.test(url.hostname)) {
+      m = url.pathname.match(/^\/link\/map\/(\d+)\/?$/) || (url.searchParams.get("itemId") || "").match(/^(\d+)$/);
+    }
+    return m ? m[1] : "";
   }
 
   /** Score a Kakao candidate against the Naver place. */
@@ -160,6 +171,8 @@
     const sameBuilding = !!nk && nk === roadKey(cand.roadAddress);
     const distScore = Number.isFinite(dist) ? Math.max(0, 40 - dist / 10) : 0;
     const auxiliary = isAuxiliary(cand, place);
+    // Trails, beaches and harbours have no building address, and each service pins them elsewhere.
+    const sameArea = !nk && dist <= 1500 && normalizeName(place.name) === normalizeName(cand.name);
     const score = nameSim * 60 + distScore + (phone ? 30 : 0) + (sameBuilding ? 10 : 0) - (auxiliary ? 40 : 0);
     const confident =
       !auxiliary &&
@@ -167,7 +180,8 @@
         (phone && dist <= 500) ||
         (dist <= 40 && nameSim >= 0.34) ||
         (sameBuilding && nameSim >= 0.5 && dist <= 500) ||
-        (rawSim >= 0.95 && dist <= 400));
+        (rawSim >= 0.95 && dist <= 400) ||
+        sameArea);
     return {
       ...cand,
       dist: Number.isFinite(dist) ? Math.round(dist) : null,
@@ -214,6 +228,7 @@
     regionHints,
     buildQueries,
     normalizeKakaoPlace,
+    parseKakaoLink,
     scoreCandidate,
     rankCandidates,
   };

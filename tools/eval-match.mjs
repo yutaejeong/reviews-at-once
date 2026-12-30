@@ -1,8 +1,15 @@
 // Offline check of the Naver -> Kakao matcher against live data.
+// Needs KAKAO_REST_API_KEY in the environment.
 // Usage: node tools/eval-match.mjs [perQuery=6] ["kind:query" ...]
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const M = require("../src/match.js");
+
+const KEY = process.env.KAKAO_REST_API_KEY;
+if (!KEY) {
+  console.error("KAKAO_REST_API_KEY 환경 변수에 카카오 REST API 키를 넣어 주세요.");
+  process.exit(2);
+}
 
 const UA = {
   "User-Agent":
@@ -58,10 +65,18 @@ async function naverPlace(id) {
   };
 }
 
-async function kakaoSearch(q) {
-  const r = await fetch(`https://search.map.kakao.com/mapsearch/map.daum?q=${encodeURIComponent(q)}&msFlag=A&sort=0`);
-  const j = await r.json();
-  return (j.place || []).map(M.normalizeKakaoPlace);
+async function kakaoSearch(q, near) {
+  const params = new URLSearchParams({ query: q });
+  if (Number.isFinite(near.lat) && Number.isFinite(near.lon)) {
+    params.set("x", near.lon);
+    params.set("y", near.lat);
+    params.set("radius", 2000); // same as src/background.js
+  }
+  const r = await fetch(`https://dapi.kakao.com/v2/local/search/keyword.json?${params}`, {
+    headers: { Authorization: `KakaoAK ${KEY}` },
+  });
+  if (!r.ok) throw new Error(`Kakao HTTP ${r.status}: ${await r.text()}`);
+  return ((await r.json()).documents || []).map(M.normalizeKakaoPlace);
 }
 
 async function match(place) {
@@ -70,7 +85,7 @@ async function match(place) {
   const tried = [];
   for (const q of M.buildQueries(place)) {
     tried.push(q);
-    all.push(...(await kakaoSearch(q)));
+    all.push(...(await kakaoSearch(q, place)));
     ranked = M.rankCandidates(place, all);
     if (ranked.best) break;
   }
@@ -90,7 +105,7 @@ for (const spec of queries) {
     if (res.best) {
       ok++;
       const b = res.best;
-      console.log(`  ✓ ${place.name} -> ${b.name} [${b.id}] ${b.dist}m sim=${b.nameSim.toFixed(2)}${b.phone ? " tel" : ""} ★${b.rating}(${b.ratingCount}) q=${res.tried.length}`);
+      console.log(`  ✓ ${place.name} -> ${b.name} [${b.id}] ${b.dist}m sim=${b.nameSim.toFixed(2)}${b.phone ? " tel" : ""} q=${res.tried.length}`);
     } else {
       amb++;
       const c = res.candidates[0];

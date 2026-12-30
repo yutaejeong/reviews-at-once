@@ -14,6 +14,8 @@ const files = [
   ...Object.values(manifest.icons || {}),
   manifest.background.service_worker,
   "src/match.js", // importScripts() from the service worker
+  manifest.options_ui.page,
+  "src/options.js", // loaded by the options page
   ...manifest.content_scripts.flatMap((c) => [...(c.js || []), ...(c.css || [])]),
 ];
 const unique = [...new Set(files)];

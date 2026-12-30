@@ -39,6 +39,17 @@ test("auxiliary Kakao entries (parking, ATM) are never confident", () => {
   assert.ok(!M.isAuxiliary({ name: "공영주차장", category: "주차장" }, { name: "공영주차장", category: "주차장" }));
 });
 
+test("a beach is matched by its exact name, not to the toilet next to it", () => {
+  const beach = { name: "제부도해수욕장", address: "경기 화성시 서신면 제부리", roadAddress: "", lat: 37.16, lon: 126.62 };
+  const toilet = { id: "t", name: "제부도해수욕장 공중화장실", category: "화장실", lat: 37.1601, lon: 126.62 };
+  const same = { id: "b", name: "제부도해수욕장", category: "해수욕장", lat: 37.167, lon: 126.62 };
+  assert.equal(M.rankCandidates(beach, [toilet]).best, null);
+  assert.equal(M.rankCandidates(beach, [toilet, same]).best.id, "b");
+  // A shop with a building address keeps the strict distance limit.
+  const shop = { ...beach, roadAddress: "경기 화성시 서신면 해안길 1" };
+  assert.equal(M.rankCandidates(shop, [same]).best, null);
+});
+
 test("two equally good branches of one chain fall back to the chooser", () => {
   const place = { name: "스타벅스 코엑스점", lat: 37.5115, lon: 127.0595 };
   const { best, candidates } = M.rankCandidates(place, [
@@ -113,18 +124,33 @@ test("rankCandidates: no confident match for a renamed or distant place", () => 
   assert.equal(best, null);
 });
 
-test("normalizeKakaoPlace keeps the full name", () => {
+test("normalizeKakaoPlace reads an official keyword search document", () => {
   const p = M.normalizeKakaoPlace({
-    confirmid: "1765849305",
-    name: "스타벅스 수원역AK R점",
-    display_name_info: { dp_name1: "스타벅스" },
-    lat: 37.1,
-    lon: 127.1,
-    rating_average: 4.1,
-    rating_count: 55,
-    last_cate_name: "커피전문점",
+    id: "26338954",
+    place_name: "카카오프렌즈 코엑스점",
+    category_name: "가정,생활 > 문구,사무용품 > 디자인문구",
+    phone: "02-6002-1880",
+    address_name: "서울 강남구 삼성동 159",
+    road_address_name: "서울 강남구 영동대로 513",
+    x: "127.05902969025047",
+    y: "37.51207412593136",
   });
-  assert.equal(p.name, "스타벅스 수원역AK R점");
-  assert.equal(p.id, "1765849305");
-  assert.equal(p.ratingCount, 55);
+  assert.equal(p.id, "26338954");
+  assert.equal(p.name, "카카오프렌즈 코엑스점");
+  assert.equal(p.category, "디자인문구");
+  assert.equal(p.roadAddress, "서울 강남구 영동대로 513");
+  assert.ok(Math.abs(p.lat - 37.512) < 0.001 && Math.abs(p.lon - 127.059) < 0.001);
+});
+
+test("parseKakaoLink accepts place links only", () => {
+  for (const s of [
+    "https://place.map.kakao.com/22400284",
+    "http://place.map.kakao.com/22400284#review",
+    "place.map.kakao.com/m/22400284?openhour=1",
+    "https://map.kakao.com/link/map/22400284",
+    "https://map.kakao.com/?itemId=22400284",
+  ])
+    assert.equal(M.parseKakaoLink(s), "22400284", s);
+  for (const s of ["", "제부도 카페", "https://map.kakao.com/?q=1", "https://example.com/22400284", "https://place.map.kakao.com.evil.com/1"])
+    assert.equal(M.parseKakaoLink(s), "", s);
 });
